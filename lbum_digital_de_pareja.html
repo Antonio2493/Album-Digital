@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestro Álbum Digital — Antonio &amp; Dorita</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Fuentes románticas y editoriales -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- JSZip para descargar el álbum completo en ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <!-- Google Identity Services & Google API para integración con Drive -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+
+    <style>
+        /* Variables CSS controladas por la configuración del álbum */
+        :root {
+            --color-primary: #be123c;
+            --color-secondary: #fda4af;
+            --color-bg: #fffbf9;
+            --color-card: #ffffff;
+            --color-text: #1f2937;
+            --color-text-muted: #6b7280;
+            --font-heading: 'Cormorant Garamond', serif;
+            --font-body: 'Montserrat', sans-serif;
+        }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            font-family: var(--font-body);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .font-heading {
+            font-family: var(--font-heading);
+        }
+
+        .bg-primary { background-color: var(--color-primary); }
+        .text-primary { color: var(--color-primary); }
+        .border-primary { border-color: var(--color-primary); }
+        .bg-secondary-soft { background-color: color-mix(in srgb, var(--color-secondary) 22%, transparent); }
+        .bg-card { background-color: var(--color-card); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.45s ease-out forwards;
+        }
+
+        @keyframes pulseHeart {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
+        .animate-heart {
+            animation: pulseHeart 2.2s infinite ease-in-out;
+        }
+
+        .photo-card {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+        .photo-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        body.edit-mode-active .editable-highlight {
+            outline: 2px dashed var(--color-primary);
+            outline-offset: 4px;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+        body.edit-mode-active .editable-highlight:hover {
+            background-color: color-mix(in srgb, var(--color-secondary) 15%, transparent);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- =========================================================================
+         CONFIGURACIÓN CENTRALIZADA (DEFAULT_CONFIG)
+         Modifica nombres, textos, dedicatoria, fecha, colores, categorías o recuerdos aquí,
+         o usa el "Modo Edición" en la página y exporta el HTML actualizado.
+         ========================================================================= -->
+    <script id="album-config-script">
+        const DEFAULT_CONFIG = {
+            // 1. Nombres y textos principales de Antonio y Dorita
+            person1: "Antonio",
+            person2: "Dorita",
+            albumTitle: "Nuestra Historia en Fotos",
+            subtitle: "Cada fotografía guarda un instante donde el tiempo se detuvo para Antonio y Dorita. Gracias por ser mi lugar favorito en el mundo.",
+            dedication: "Para ti, mi querida Dorita: cada día caminando a tu lado es mi historia favorita, Antonio.",
+
+            // 2. Fecha de inicio de la relación (Formato: AAAA-MM-DD)
+            startDate: "2023-06-15",
+
+            // 3. Apariencia y colores (Códigos hexadecimales)
+            theme: {
+                primaryColor: "#be123c",
+                secondaryColor: "#fda4af",
+                bgColor: "#fffbf9",
+                cardColor: "#ffffff",
+                textColor: "#1f2937",
+                fontStyle: "editorial" // Opciones: "editorial", "classic", "modern"
+            },
+
+            // 4. Configuración de Google Drive vinculada a la carpeta de Antonio y Dorita
+            googleDrive: {
+                folderId: "1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw",
+                folderUrl: "https://drive.google.com/drive/folders/1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw?usp=drive_link",
+                clientId: "",
+                apiKey: ""
+            },
+
+            // 5. Categorías predeterminadas ("Todos" y "Favoritos" funcionan como filtros especiales)
+            categories: ["Todos", "Citas", "Viajes", "Especiales", "Iglesia", "Favoritos"],
+
+            // 6. Lista inicial de recuerdos / fotografías (la fecha es opcional)
+            memories: [
+                {
+                    id: "foto-1",
+                    title: "Nuestro Primer Atardecer",
+                    date: "2023-06-15",
+                    location: "Mirador del Valle",
+                    category: "Especiales",
+                    favorite: true,
+                    note: "El día en que Antonio y Dorita compartimos horas viendo caer el sol y supimos que era el inicio de algo inolvidable.",
+                    url: "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85"
+                },
+                {
+                    id: "foto-2",
+                    title: "Escapada a la Playa",
+                    date: "2023-11-20",
+                    location: "Costa Dorada",
+                    category: "Viajes",
+                    favorite: true,
+                    note: "Caminando juntos por la orilla, riéndonos con las olas y guardando los mejores recuerdos de viaje.",
+                    url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85"
+                },
+                {
+                    id: "foto-3",
+                    title: "Tarde de Paz y Gratitud",
+                    date: "",
+                    location: "Templo Central",
+                    category: "Iglesia",
+                    favorite: false,
+                    note: "Un momento de fe, gratitud y compañía que atesoramos en nuestro corazón.",
+                    url: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1200&q=85"
+                },
+                {
+                    id: "foto-4",
+                    title: "Aventura en la Montaña",
+                    date: "2024-08-10",
+                    location: "Bosque Nuboso",
+                    category: "Viajes",
+                    favorite: true,
+                    note: "El aire fresco, la neblina entre los árboles y caminar tomados de la mano durante todo el sendero.",
+                    url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85"
+                }
+            ]
+        };
+
+        // Alias CONFIG para facilitar referencias directas si se inspecciona o edita manualmente
+        const CONFIG = DEFAULT_CONFIG;
+    </script>
+
+    <!-- =========================================================================
+         BARRA SUPERIOR DE NAVEGACIÓN Y CONTROLES
+         ========================================================================= -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 border-b border-stone-200/70 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Logo / Nombres + Estado de Sincronización Firebase -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="heart" class="w-4 h-4 fill-current animate-heart"></i>
+                </span>
+                <span id="nav-couple-names" class="font-heading text-xl sm:text-2xl font-bold tracking-tight truncate">
+                    Antonio &amp; Dorita
+                </span>
+                <span id="firebase-sync-badge" title="Estado de sincronización con Firebase Firestore"
+                      class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-100 text-stone-600 border border-stone-200/80 shrink-0">
+                    <span id="firebase-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="firebase-sync-text">Conectando...</span>
+                </span>
+            </div>
+
+            <!-- Botones de Acción Principales -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a id="nav-drive-link" href="https://drive.google.com/drive/folders/1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw?usp=drive_link"
+                   target="_blank" rel="noopener noreferrer"
+                   title="Abrir carpeta compartida en Google Drive"
+                   class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">
+                    <i data-lucide="hard-drive" class="w-4 h-4 text-blue-600"></i>
+                    <span>Carpeta Drive</span>
+                </a>
+
+                <button type="button" onclick="openDriveModal()"
+                        title="Conectar o importar fotos desde Google Drive"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 transition">
+                    <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Google Drive</span>
+                </button>
+
+                <button type="button" onclick="downloadAllAsZip()" id="btn-download-zip"
+                        title="Descargar todas las fotos y dedicatorias en ZIP"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-800 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Descargar Álbum</span>
+                </button>
+
+                <button type="button" onclick="toggleEditMode()" id="btn-edit-mode"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition border border-stone-300 bg-white text-stone-800 hover:bg-stone-50">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-primary"></i>
+                    <span id="edit-mode-label">Modo Edición: OFF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de Herramientas del Modo Edición -->
+        <div id="edit-toolbar" class="hidden bg-stone-900 text-white border-t border-stone-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-semibold">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Edición Activa
+                    </span>
+                    <span class="text-stone-300 hidden md:inline">Haz clic en los textos o usa los botones para personalizar el álbum en tiempo real.</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openCustomizeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition font-medium">
+                        <i data-lucide="palette" class="w-3.5 h-3.5 text-rose-300"></i> Nombres, Dedicatoria y Colores
+                    </button>
+                    <button type="button" onclick="promptNewCategory()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition font-medium">
+                        <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-amber-300"></i> Nueva Categoría
+                    </button>
+                    <button type="button" onclick="openPhotoModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:opacity-90 transition font-semibold">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Agregar Recuerdo
+                    </button>
+                    <button type="button" onclick="openExportModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 transition font-semibold">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i> Guardar / Exportar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         SECCIÓN HERO: PORTADA ROMÁNTICA, DEDICATORIA Y CONTADOR DE TIEMPO
+         ========================================================================= -->
+    <section class="relative pt-10 pb-12 sm:pt-16 sm:pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <div class="w-96 h-96 rounded-full bg-secondary-soft blur-3xl -top-20 -left-20 absolute opacity-70"></div>
+            <div class="w-96 h-96 rounded-full bg-secondary-soft blur-3xl top-10 -right-20 absolute opacity-60"></div>
+        </div>
+
+        <div class="relative max-w-4xl mx-auto text-center space-y-6">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary-soft text-primary text-xs sm:text-sm font-semibold tracking-wide">
+                <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+                <span id="hero-start-date-label">Juntos desde el 15 de junio de 2023</span>
+            </div>
+
+            <h1 id="hero-title" onclick="handleDirectEdit()"
+                class="editable-highlight font-heading text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
+                Nuestra Historia en Fotos
+            </h1>
+
+            <div onclick="openCustomizeModal()"
+                 class="editable-highlight inline-flex items-center justify-center gap-3 sm:gap-4 text-2xl sm:text-4xl font-heading italic text-primary font-semibold">
+                <span id="hero-person1">Antonio</span>
+                <span class="text-xl sm:text-2xl not-italic">&amp;</span>
+                <span id="hero-person2">Dorita</span>
+            </div>
+
+            <p id="hero-subtitle" onclick="handleDirectEdit()"
+               class="editable-highlight max-w-2xl mx-auto text-base sm:text-lg text-stone-600 leading-relaxed font-normal">
+                Cada fotografía guarda un instante donde el tiempo se detuvo para Antonio y Dorita. Gracias por ser mi lugar favorito en el mundo.
+            </p>
+
+            <blockquote id="hero-dedication" onclick="handleDirectEdit()"
+                        class="editable-highlight max-w-xl mx-auto px-5 py-3 rounded-2xl bg-card/80 border border-stone-200/70 font-heading italic text-lg sm:text-xl text-stone-700 shadow-2xs">
+                Para ti, mi querida Dorita: cada día caminando a tu lado es mi historia favorita, Antonio.
+            </blockquote>
+
+            <!-- Contador de tiempo juntos -->
+            <div class="pt-2">
+                <div class="inline-grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-6 p-4 sm:p-6 rounded-3xl bg-card shadow-sm border border-stone-200/70">
+                    <div class="px-2 sm:px-4">
+                        <div id="counter-years" class="font-heading text-2xl sm:text-4xl font-bold text-primary">0</div>
+                        <div class="text-[11px] sm:text-xs uppercase tracking-wider text-stone-500 font-medium mt-1">Años</div>
+                    </div>
+                    <div class="px-2 sm:px-4 border-l border-stone-200/80">
+                        <div id="counter-months" class="font-heading text-2xl sm:text-4xl font-bold text-primary">0</div>
+                        <div class="text-[11px] sm:text-xs uppercase tracking-wider text-stone-500 font-medium mt-1">Meses</div>
+                    </div>
+                    <div class="px-2 sm:px-4 border-l border-stone-200/80">
+                        <div id="counter-days" class="font-heading text-2xl sm:text-4xl font-bold text-primary">0</div>
+                        <div class="text-[11px] sm:text-xs uppercase tracking-wider text-stone-500 font-medium mt-1">Días</div>
+                    </div>
+                    <div class="hidden sm:block px-4 border-l border-stone-200/80">
+                        <div id="counter-total-days" class="font-heading text-2xl sm:text-4xl font-bold text-stone-800">0</div>
+                        <div class="text-xs uppercase tracking-wider text-stone-500 font-medium mt-1">Días Totales</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         CONTROLES DE GALERÍA: FILTROS, BÚSQUEDA Y VISTA
+         ========================================================================= -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 border-b border-stone-200/70 mb-8">
+            <!-- Filtros por categoría + botón rápido para añadir categoría -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <div id="category-filters" class="flex items-center gap-2">
+                    <!-- Generado dinámicamente desde appConfig.categories -->
+                </div>
+                <button type="button" onclick="toggleInlineCategoryCreator()"
+                        title="Agregar una nueva categoría"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-stone-100 hover:bg-stone-200 text-stone-700 border border-dashed border-stone-300 inline-flex items-center gap-1 transition shrink-0">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-primary"></i>
+                    <span>+ Categoría</span>
+                </button>
+            </div>
+
+            <!-- Buscador, vista y botón añadir -->
+            <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+                <div class="relative flex-grow sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderGallery()"
+                           placeholder="Buscar recuerdo, lugar..."
+                           class="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-card border border-stone-200 focus:outline-none focus:ring-2 focus:ring-rose-300 transition">
+                </div>
+
+                <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/70 shrink-0">
+                    <button type="button" onclick="setViewMode('grid')" id="view-grid-btn"
+                            title="Vista Cuadrícula"
+                            class="p-2 rounded-lg bg-white text-primary shadow-sm transition">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="setViewMode('timeline')" id="view-timeline-btn"
+                            title="Vista Línea de Tiempo"
+                            class="p-2 rounded-lg text-stone-500 hover:text-stone-800 transition">
+                        <i data-lucide="list-tree" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button type="button" onclick="openPhotoModal()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary text-white shadow-sm hover:opacity-90 transition shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Añadir Foto</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra rápida opcional para agregar categoría sin abrir modales -->
+        <div id="inline-category-bar" class="hidden mb-6 p-4 rounded-2xl bg-card border border-stone-200/80 shadow-2xs animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-stone-600">
+                    <span class="font-semibold text-stone-800">Nueva categoría:</span> Escribe un nombre (por ejemplo, <em>Aniversarios</em> o <em>Conciertos</em>) y se sincronizará en filtros, selectores y Firebase.
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="inline-new-category-input"
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();addNewCategoryFromInput('inline-new-category-input');}"
+                           placeholder="Nombre de la categoría..."
+                           class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    <button type="button" onclick="addNewCategoryFromInput('inline-new-category-input')"
+                            class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
+                        Agregar
+                    </button>
+                    <button type="button" onclick="toggleInlineCategoryCreator(false)"
+                            class="p-2 rounded-xl hover:bg-stone-100 text-stone-500" title="Cerrar">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="empty-state" class="hidden text-center py-16 px-4">
+            <div class="w-16 h-16 rounded-full bg-secondary-soft text-primary flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="image-off" class="w-8 h-8"></i>
+            </div>
+            <h3 class="font-heading text-2xl font-semibold mb-2">No se encontraron recuerdos</h3>
+            <p class="text-stone-500 text-sm max-w-md mx-auto mb-6">Intenta con otra búsqueda o agrega una nueva fotografía especial al álbum de Antonio y Dorita.</p>
+            <button type="button" onclick="openPhotoModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-medium shadow-sm">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Agregar Primera Foto
+            </button>
+        </div>
+
+        <!-- Contenedor de recuerdos -->
+        <div id="gallery-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- Renderizado con JavaScript -->
+        </div>
+    </main>
+
+    <!-- =========================================================================
+         PIE DE PÁGINA
+         ========================================================================= -->
+    <footer class="border-t border-stone-200/70 bg-white/60 py-8 px-4 text-center text-xs sm:text-sm text-stone-500">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="flex items-center gap-1.5">
+                Hecho con <i data-lucide="heart" class="w-4 h-4 text-primary fill-current"></i> para <strong id="footer-names" class="text-stone-700">Antonio &amp; Dorita</strong>
+            </p>
+            <div class="flex items-center gap-4">
+                <a id="footer-drive-link" href="https://drive.google.com/drive/folders/1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw?usp=drive_link"
+                   target="_blank" rel="noopener noreferrer" class="hover:text-primary underline underline-offset-4">
+                    Carpeta Google Drive
+                </a>
+                <button type="button" onclick="openExportModal()" class="hover:text-primary underline underline-offset-4">
+                    Respaldar Álbum
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         MODAL 1: LIGHTBOX + SLIDESHOW
+         ========================================================================= -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 text-white">
+        <div class="flex items-center justify-between gap-4 z-10">
+            <div class="text-xs sm:text-sm text-stone-300 font-medium">
+                <span id="lb-counter">1 / 4</span>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="toggleSlideshow()" id="lb-slideshow-btn"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+                    <i data-lucide="play" class="w-4 h-4"></i>
+                    <span id="lb-slideshow-text">Presentación</span>
+                </button>
+                <button type="button" onclick="downloadCurrentLightboxPhoto()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:opacity-90 text-xs font-semibold transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Descargar</span>
+                </button>
+                <button type="button" onclick="closeLightbox()"
+                        class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-grow flex items-center justify-center my-4 overflow-hidden">
+            <button type="button" onclick="navigateLightbox(-1)"
+                    class="absolute left-2 sm:left-4 z-10 p-3 rounded-full bg-white/10 hover:bg-white/25 backdrop-blur-sm transition">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+
+            <img id="lb-image" src="" alt="Recuerdo"
+                 class="max-h-[65vh] sm:max-h-[72vh] max-w-full object-contain rounded-2xl shadow-2xl transition-all duration-300">
+
+            <button type="button" onclick="navigateLightbox(1)"
+                    class="absolute right-2 sm:right-4 z-10 p-3 rounded-full bg-white/10 hover:bg-white/25 backdrop-blur-sm transition">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div class="max-w-2xl mx-auto text-center space-y-1.5 pb-2">
+            <div class="flex items-center justify-center gap-3 text-xs text-rose-300">
+                <span id="lb-date">15 de junio de 2023</span>
+                <span>•</span>
+                <span id="lb-location">Mirador del Valle</span>
+            </div>
+            <h3 id="lb-title" class="font-heading text-2xl sm:text-3xl font-bold">Título de la foto</h3>
+            <p id="lb-note" class="text-xs sm:text-sm text-stone-300 leading-relaxed">Nota del recuerdo...</p>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 2: AGREGAR / EDITAR RECUERDO
+         ========================================================================= -->
+    <div id="photo-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-stone-100 my-8 animate-fade-in">
+            <div class="flex items-center justify-between pb-4 border-b border-stone-100 mb-5">
+                <h3 id="photo-modal-title" class="font-heading text-2xl font-bold text-stone-800">Agregar Nuevo Recuerdo</h3>
+                <button type="button" onclick="closeModal('photo-modal')" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="photo-form" onsubmit="savePhotoForm(event)" class="space-y-4">
+                <input type="hidden" id="edit-photo-id">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">1. Selecciona la Fotografía</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl mb-3 text-xs font-medium">
+                        <button type="button" onclick="switchImageSourceTab('url')" id="tab-src-url"
+                                class="py-2 rounded-lg bg-white text-stone-800 shadow-sm transition">
+                            Enlace / Google Drive
+                        </button>
+                        <button type="button" onclick="switchImageSourceTab('file')" id="tab-src-file"
+                                class="py-2 rounded-lg text-stone-600 hover:text-stone-900 transition">
+                            Subir desde Dispositivo
+                        </button>
+                    </div>
+
+                    <div id="source-url-box" class="space-y-2">
+                        <input type="text" id="photo-url-input" oninput="handlePhotoUrlPreview()"
+                               placeholder="Pega aquí el enlace de Google Drive o URL de imagen..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        <p class="text-[11px] text-stone-500">
+                            💡 Si pegas un enlace compartido de Google Drive (ej. <code>drive.google.com/file/d/...</code>, <code>open?id=...</code> o <code>uc?id=...</code>), se convertirá automáticamente para verse en el álbum.
+                        </p>
+                    </div>
+
+                    <div id="source-file-box" class="hidden space-y-2">
+                        <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-stone-300 rounded-2xl cursor-pointer hover:bg-stone-50 transition">
+                            <div class="flex flex-col items-center justify-center pt-3 pb-4 text-center px-4">
+                                <i data-lucide="upload-cloud" class="w-7 h-7 text-primary mb-1"></i>
+                                <p class="text-xs font-medium text-stone-700">Haz clic para elegir una foto de tu galería</p>
+                                <p class="text-[11px] text-stone-400">JPG, PNG o WEBP (se comprime automáticamente)</p>
+                            </div>
+                            <input type="file" id="photo-file-input" accept="image/*" onchange="handleLocalFileSelect(event)" class="hidden">
+                        </label>
+
+                        <label class="flex items-center gap-2 text-xs text-stone-700 pt-1 cursor-pointer">
+                            <input type="checkbox" id="upload-to-drive-checkbox" class="rounded text-primary focus:ring-rose-400">
+                            <span>Subir también automáticamente a nuestra carpeta de Google Drive</span>
+                        </label>
+                    </div>
+
+                    <div id="photo-preview-wrapper" class="hidden mt-3 relative rounded-2xl overflow-hidden bg-stone-100 h-40 border border-stone-200">
+                        <img id="photo-preview-img" src="" alt="Vista previa"
+                             onerror="this.src='https://placehold.co/800x600/fce7f3/be123c?text=Vista+no+disponible'"
+                             class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Título del Recuerdo *</label>
+                        <input type="text" id="photo-title-input" required placeholder="Ej. Cena de Aniversario"
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Fecha (opcional)</label>
+                        <input type="date" id="photo-date-input"
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Lugar / Ubicación</label>
+                        <input type="text" id="photo-location-input" placeholder="Ej. París, Playa, Casa..."
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-stone-600">Categoría</label>
+                            <button type="button" onclick="toggleModalNewCategoryRow()"
+                                    class="text-[11px] font-semibold text-primary hover:underline">
+                                + Nueva categoría
+                            </button>
+                        </div>
+                        <select id="photo-category-input"
+                                class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-300">
+                            <!-- Generado dinámicamente desde appConfig.categories -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Crear nueva categoría directamente dentro del modal -->
+                <div id="modal-new-category-row" class="hidden p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                    <label class="block text-[11px] font-semibold text-stone-700">Nombre de la nueva categoría</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="modal-new-category-input"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();addNewCategoryFromInput('modal-new-category-input', true);}"
+                               placeholder="Ej. Cumpleaños, Recuerdos..."
+                               class="flex-grow px-3 py-1.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        <button type="button" onclick="addNewCategoryFromInput('modal-new-category-input', true)"
+                                class="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
+                            Añadir
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Historia o Dedicatoria</label>
+                    <textarea id="photo-note-input" rows="3" placeholder="Escribe lo que sentiste o lo que pasó ese día..."
+                              class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer">
+                        <input type="checkbox" id="photo-favorite-input" class="rounded text-primary">
+                        <span>Marcar como recuerdo favorito ❤️</span>
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModal('photo-modal')"
+                                class="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-stone-100">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="save-photo-btn"
+                                class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-primary text-white shadow-sm hover:opacity-90 transition">
+                            Guardar Recuerdo
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 3: PERSONALIZAR NOMBRES, DEDICATORIA, TEXTOS, CATEGORÍAS Y COLORES
+         ========================================================================= -->
+    <div id="customize-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-stone-100 my-8 animate-fade-in">
+            <div class="flex items-center justify-between pb-4 border-b border-stone-100 mb-5">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="palette" class="w-5 h-5 text-primary"></i>
+                    <h3 class="font-heading text-2xl font-bold text-stone-800">Personalizar Álbum</h3>
+                </div>
+                <button type="button" onclick="closeModal('customize-modal')" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveCustomizationForm(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Nombre 1</label>
+                        <input type="text" id="cfg-person1" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Nombre 2</label>
+                        <input type="text" id="cfg-person2" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Título del Álbum</label>
+                        <input type="text" id="cfg-title" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Fecha de Aniversario / Inicio</label>
+                        <input type="date" id="cfg-startdate"
+                               class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Subtítulo Principal</label>
+                    <textarea id="cfg-subtitle" rows="2"
+                              class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Dedicatoria Especial</label>
+                    <textarea id="cfg-dedication" rows="2"
+                              class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm"></textarea>
+                </div>
+
+                <!-- Gestión rápida de categorías dentro del panel de configuración -->
+                <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2.5">
+                    <label class="block text-xs font-semibold text-stone-700">Categorías del Álbum</label>
+                    <div id="cfg-categories-chips" class="flex flex-wrap gap-1.5">
+                        <!-- Generado dinámicamente -->
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <input type="text" id="cfg-new-category-input"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();addCategoryFromCustomizePanel();}"
+                               placeholder="Agregar nueva categoría..."
+                               class="flex-grow px-3 py-1.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        <button type="button" onclick="addCategoryFromCustomizePanel()"
+                                class="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
+                            + Agregar
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-2">Paleta de Colores</label>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button type="button" onclick="applyPresetTheme('#be123c', '#fda4af', '#fffbf9', '#ffffff', '#1f2937')"
+                                class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-50">
+                            <span class="w-3 h-3 rounded-full bg-[#be123c]"></span> Romance Vino
+                        </button>
+                        <button type="button" onclick="applyPresetTheme('#0f766e', '#99f6e4', '#f8fafc', '#ffffff', '#0f172a')"
+                                class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-50">
+                            <span class="w-3 h-3 rounded-full bg-[#0f766e]"></span> Brisa Marina
+                        </button>
+                        <button type="button" onclick="applyPresetTheme('#b45309', '#fde68a', '#fffbeb', '#ffffff', '#292524')"
+                                class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-50">
+                            <span class="w-3 h-3 rounded-full bg-[#b45309]"></span> Atardecer Dorado
+                        </button>
+                        <button type="button" onclick="applyPresetTheme('#6d28d9', '#ddd6fe', '#faf5ff', '#ffffff', '#1e1b4b')"
+                                class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-50">
+                            <span class="w-3 h-3 rounded-full bg-[#6d28d9]"></span> Lavanda Nocturna
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
+                        <div>
+                            <label class="block text-[11px] text-stone-500 mb-1">Principal</label>
+                            <input type="color" id="cfg-color-primary" class="w-full h-9 rounded-lg cursor-pointer border-0">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-stone-500 mb-1">Secundario</label>
+                            <input type="color" id="cfg-color-secondary" class="w-full h-9 rounded-lg cursor-pointer border-0">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-stone-500 mb-1">Fondo</label>
+                            <input type="color" id="cfg-color-bg" class="w-full h-9 rounded-lg cursor-pointer border-0">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-stone-500 mb-1">Texto</label>
+                            <input type="color" id="cfg-color-text" class="w-full h-9 rounded-lg cursor-pointer border-0">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Estilo de Tipografía</label>
+                    <select id="cfg-font-style" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm bg-white">
+                        <option value="editorial">Editorial Romántico (Cormorant + Montserrat)</option>
+                        <option value="classic">Clásico Elegante (Playfair Display + Montserrat)</option>
+                        <option value="modern">Moderno y Dulce (Quicksand)</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-stone-100">
+                    <button type="button" onclick="closeModal('customize-modal')"
+                            class="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-stone-100">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-primary text-white shadow-sm hover:opacity-90">
+                        Aplicar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 4: GOOGLE DRIVE
+         ========================================================================= -->
+    <div id="drive-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-stone-100 my-8 animate-fade-in">
+            <div class="flex items-center justify-between pb-4 border-b border-stone-100 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="hard-drive" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-heading text-2xl font-bold text-stone-800">Google Drive del Álbum</h3>
+                        <p class="text-xs text-stone-500">Almacena y sincroniza fotos en la carpeta de Antonio y Dorita</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('drive-modal')" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-5">
+                <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold text-blue-900">Carpeta Vinculada Activa</p>
+                        <p class="text-[11px] text-blue-700 font-mono truncate max-w-xs" id="drive-folder-id-display">ID: 1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw</p>
+                    </div>
+                    <a id="modal-drive-open-btn" href="https://drive.google.com/drive/folders/1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw?usp=drive_link"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir Carpeta Drive
+                    </a>
+                </div>
+
+                <div class="border border-stone-200 rounded-2xl p-4 space-y-2.5">
+                    <h4 class="text-sm font-semibold text-stone-800 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">1</span>
+                        Importación Rápida por Enlace
+                    </h4>
+                    <p class="text-xs text-stone-600 leading-relaxed">
+                        Sube tus fotos a la carpeta de Google Drive, comparte con <strong>Cualquier persona con el enlace</strong> y pega aquí uno o varios enlaces (uno por línea):
+                    </p>
+                    <textarea id="bulk-drive-links" rows="3" placeholder="https://drive.google.com/file/d/1ABC.../view?usp=sharing"
+                              class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"></textarea>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="importBulkDriveLinks()"
+                                class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
+                            Importar Enlaces al Álbum
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border border-stone-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-semibold text-stone-800 flex items-center gap-1.5">
+                            <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs flex items-center justify-center font-bold">2</span>
+                            Sincronización y Subida Directa (API Google Drive)
+                        </h4>
+                        <button type="button" onclick="toggleDriveHelp()" class="text-xs text-blue-600 hover:underline font-medium">
+                            ¿Cómo obtener claves?
+                        </button>
+                    </div>
+
+                    <div id="drive-api-help" class="hidden p-3 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600 space-y-1.5">
+                        <p class="font-semibold text-stone-800">Pasos rápidos en Google Cloud Console:</p>
+                        <ol class="list-decimal list-inside space-y-1">
+                            <li>Crea un proyecto en <strong>console.cloud.google.com</strong> y habilita <strong>Google Drive API</strong>.</li>
+                            <li>Crea una <strong>API Key</strong> y un <strong>ID de cliente OAuth 2.0</strong> (Aplicación Web).</li>
+                            <li>Agrega el origen de tu página en Orígenes autorizados de JavaScript.</li>
+                            <li>Pega las credenciales abajo y guárdalas.</li>
+                        </ol>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Google Client ID</label>
+                            <input type="text" id="drive-client-id-input" placeholder="xxxx.apps.googleusercontent.com"
+                                   class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Google API Key</label>
+                            <input type="text" id="drive-api-key-input" placeholder="AIzaSy..."
+                                   class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1">ID de Carpeta Google Drive</label>
+                        <input type="text" id="drive-folder-id-input" value="1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw"
+                               class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs font-mono">
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="saveDriveCredentials()"
+                                class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold transition">
+                            Guardar Credenciales
+                        </button>
+
+                        <button type="button" onclick="syncFromGoogleDrive()"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Carpeta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 5: GUARDAR Y EXPORTAR
+         ========================================================================= -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-stone-100 my-8 animate-fade-in">
+            <div class="flex items-center justify-between pb-4 border-b border-stone-100 mb-5">
+                <h3 class="font-heading text-2xl font-bold text-stone-800">Guardar y Respaldar Álbum</h3>
+                <button type="button" onclick="closeModal('export-modal')" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-stone-600">
+                <p class="text-xs leading-relaxed">
+                    Tus cambios se sincronizan en tiempo real con <strong>Firebase Firestore</strong> y se respaldan en tu navegador. También puedes descargar el HTML actualizado o un archivo JSON.
+                </p>
+
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                    <h4 class="font-semibold text-emerald-900 text-sm flex items-center gap-2">
+                        <i data-lucide="file-code" class="w-4 h-4 text-emerald-600"></i>
+                        1. Descargar HTML Actualizado
+                    </h4>
+                    <p class="text-xs text-emerald-800">
+                        Genera un archivo <code>.html</code> con tus nombres, dedicatoria, colores, categorías y recuerdos ya integrados en <code>DEFAULT_CONFIG</code>.
+                    </p>
+                    <button type="button" onclick="downloadUpdatedHTML()"
+                            class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Descargar HTML con mis Cambios
+                    </button>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5">
+                    <h4 class="font-semibold text-stone-800 text-sm flex items-center gap-2">
+                        <i data-lucide="database" class="w-4 h-4 text-stone-600"></i>
+                        2. Copia de Seguridad (JSON)
+                    </h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportConfigJSON()"
+                                class="py-2 px-3 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition">
+                            Exportar Respaldo
+                        </button>
+                        <label class="py-2 px-3 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition text-center cursor-pointer">
+                            Restaurar Respaldo
+                            <input type="file" accept=".json" onchange="importConfigJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between text-xs">
+                    <button type="button" onclick="resetToFactoryDefaults()" class="text-rose-600 hover:underline font-medium">
+                        Restaurar valores por defecto
+                    </button>
+                    <button type="button" onclick="closeModal('export-modal')" class="px-4 py-2 rounded-xl bg-stone-800 text-white font-medium">
+                        Listo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificaciones flotantes -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =========================================================================
+         LÓGICA PRINCIPAL DE LA APLICACIÓN + INTEGRACIÓN FIREBASE FIRESTORE
+         ========================================================================= -->
+    <script>
+        let appConfig = {};
+        let isEditMode = false;
+        let currentCategory = "Todos";
+        let viewMode = "grid";
+        let currentLightboxIndex = 0;
+        let filteredPhotosCache = [];
+        let slideshowInterval = null;
+        let pendingLocalFile = null;
+        let pendingLocalDataUrl = "";
+        let googleAccessToken = null;
+        let hasReceivedInitialFirestoreMemories = false;
+        let hasReceivedInitialFirestoreConfig = false;
+
+        const STORAGE_KEY = "antonio_dorita_digital_album_v1";
+
+        function refreshIcons() {
+            try {
+                if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+                    lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn("No se pudieron refrescar los iconos:", err);
+            }
+        }
+
+        function updateFirebaseStatusBadge(status, label) {
+            const dot = document.getElementById("firebase-sync-dot");
+            const text = document.getElementById("firebase-sync-text");
+            if (!dot || !text) return;
+
+            text.textContent = label;
+            dot.className = "w-2 h-2 rounded-full";
+            if (status === "synced") {
+                dot.classList.add("bg-emerald-500");
+            } else if (status === "error") {
+                dot.classList.add("bg-rose-500");
+            } else {
+                dot.classList.add("bg-amber-400");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            try {
+                loadConfig();
+                applyThemeAndTexts();
+                updateRelationshipCounter();
+                renderCategoryFilters();
+                renderGallery();
+                refreshIcons();
+                setInterval(updateRelationshipCounter, 1000 * 60 * 60);
+            } catch (err) {
+                console.error("Error al inicializar el álbum:", err);
+                showToast("Ocurrió un problema al iniciar el álbum.", "error");
+            }
+        });
+
+        // ---------------------------------------------------------------------
+        // 1. CARGA Y PERSISTENCIA (RESPALDO LOCAL + FIREBASE FIRESTORE)
+        // ---------------------------------------------------------------------
+        function normalizeMemoriesArray(rawList) {
+            if (!Array.isArray(rawList)) return [];
+            return rawList.map((item, idx) => ({
+                id: item && item.id ? String(item.id) : `foto-${Date.now()}-${idx}`,
+                title: item && item.title ? String(item.title) : "Recuerdo sin título",
+                date: item && item.date ? String(item.date).trim() : "",
+                location: item && item.location ? String(item.location) : "",
+                category: item && item.category ? String(item.category).trim() : "Citas",
+                favorite: Boolean(item && item.favorite),
+                note: item && item.note ? String(item.note) : "",
+                url: item && item.url ? String(item.url) : "",
+                order: typeof item?.order === "number" ? item.order : idx
+            }));
+        }
+
+        function buildNormalizedCategories(rawCategories, memoriesList) {
+            const cleanCats = [];
+            const pushUnique = (cat) => {
+                const trimmed = String(cat || "").trim();
+                if (!trimmed) return;
+                if (!cleanCats.some(c => c.toLowerCase() === trimmed.toLowerCase())) {
+                    cleanCats.push(trimmed);
+                }
+            };
+
+            pushUnique("Todos");
+            const baseList = Array.isArray(rawCategories) && rawCategories.length > 0
+                ? rawCategories
+                : DEFAULT_CONFIG.categories;
+
+            baseList.forEach(c => {
+                if (String(c || "").trim().toLowerCase() !== "favoritos") {
+                    pushUnique(c);
+                }
+            });
+
+            if (Array.isArray(memoriesList)) {
+                memoriesList.forEach(m => {
+                    const mCat = String((m && m.category) || "").trim();
+                    if (mCat && mCat.toLowerCase() !== "todos" && mCat.toLowerCase() !== "favoritos") {
+                        pushUnique(mCat);
+                    }
+                });
+            }
+
+            pushUnique("Favoritos");
+            return cleanCats;
+        }
+
+        function loadConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const rawMemories = Array.isArray(parsed.memories)
+                        ? parsed.memories
+                        : (Array.isArray(parsed.photos) ? parsed.photos : DEFAULT_CONFIG.memories);
+                    const normalizedMemories = normalizeMemoriesArray(rawMemories);
+
+                    appConfig = {
+                        ...DEFAULT_CONFIG,
+                        ...parsed,
+                        person1: parsed.person1 || DEFAULT_CONFIG.person1,
+                        person2: parsed.person2 || DEFAULT_CONFIG.person2,
+                        dedication: typeof parsed.dedication === "string" ? parsed.dedication : DEFAULT_CONFIG.dedication,
+                        categories: buildNormalizedCategories(parsed.categories, normalizedMemories),
+                        memories: normalizedMemories,
+                        theme: { ...DEFAULT_CONFIG.theme, ...(parsed.theme || {}) },
+                        googleDrive: { ...DEFAULT_CONFIG.googleDrive, ...(parsed.googleDrive || {}) }
+                    };
+                    appConfig.photos = appConfig.memories;
+                } else {
+                    const initialMemories = normalizeMemoriesArray(DEFAULT_CONFIG.memories);
+                    appConfig = {
+                        ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+                        categories: buildNormalizedCategories(DEFAULT_CONFIG.categories, initialMemories),
+                        memories: initialMemories
+                    };
+                    appConfig.photos = appConfig.memories;
+                }
+            } catch (e) {
+                console.error("Error cargando configuración local:", e);
+                const fallbackMemories = normalizeMemoriesArray(DEFAULT_CONFIG.memories);
+                appConfig = {
+                    ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+                    categories: buildNormalizedCategories(DEFAULT_CONFIG.categories, fallbackMemories),
+                    memories: fallbackMemories
+                };
+                appConfig.photos = appConfig.memories;
+            }
+        }
+
+        function saveLocalCacheOnly() {
+            try {
+                appConfig.photos = appConfig.memories;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+            } catch (e) {
+                console.warn("No se pudo guardar en localStorage:", e);
+            }
+        }
+
+        function getConfigSyncPayload() {
+            return {
+                person1: appConfig.person1,
+                person2: appConfig.person2,
+                albumTitle: appConfig.albumTitle,
+                subtitle: appConfig.subtitle,
+                dedication: appConfig.dedication,
+                startDate: appConfig.startDate,
+                theme: appConfig.theme,
+                googleDrive: appConfig.googleDrive,
+                categories: appConfig.categories
+            };
+        }
+
+        function persistConfig(options = {}) {
+            saveLocalCacheOnly();
+
+            if (options.skipCloud) return;
+
+            if (typeof window.firebaseSyncConfigToCloud === "function") {
+                window.firebaseSyncConfigToCloud(getConfigSyncPayload()).catch(err => {
+                    console.warn("Error sincronizando configuración en Firestore:", err);
+                    updateFirebaseStatusBadge("error", "Error nube");
+                });
+            }
+        }
+
+        function persistMemoryChange(memoryObj, isDelete = false) {
+            saveLocalCacheOnly();
+
+            if (typeof window.firebaseSyncMemoryToCloud === "function") {
+                window.firebaseSyncMemoryToCloud(memoryObj, isDelete).catch(err => {
+                    console.warn("Error sincronizando recuerdo en Firestore:", err);
+                    updateFirebaseStatusBadge("error", "Error nube");
+                });
+            }
+        }
+
+        function persistAllMemoriesOrder() {
+            saveLocalCacheOnly();
+            if (typeof window.firebaseSyncMemoriesOrderToCloud === "function") {
+                window.firebaseSyncMemoriesOrderToCloud(appConfig.memories).catch(err => {
+                    console.warn("Error sincronizando orden en Firestore:", err);
+                    updateFirebaseStatusBadge("error", "Error nube");
+                });
+            }
+        }
+
+        // Hooks invocados por el módulo de Firebase Firestore
+        window.onFirestoreConfigSnapshot = function(remoteCfg) {
+            try {
+                updateFirebaseStatusBadge("synced", "En vivo");
+                if (!remoteCfg) {
+                    if (!hasReceivedInitialFirestoreConfig && typeof window.firebaseSyncConfigToCloud === "function") {
+                        hasReceivedInitialFirestoreConfig = true;
+                        window.firebaseSyncConfigToCloud(getConfigSyncPayload()).catch(() => {});
+                    }
+                    return;
+                }
+
+                hasReceivedInitialFirestoreConfig = true;
+                appConfig = {
+                    ...appConfig,
+                    person1: remoteCfg.person1 || appConfig.person1,
+                    person2: remoteCfg.person2 || appConfig.person2,
+                    albumTitle: remoteCfg.albumTitle || appConfig.albumTitle,
+                    subtitle: typeof remoteCfg.subtitle === "string" ? remoteCfg.subtitle : appConfig.subtitle,
+                    dedication: typeof remoteCfg.dedication === "string" ? remoteCfg.dedication : appConfig.dedication,
+                    startDate: typeof remoteCfg.startDate === "string" ? remoteCfg.startDate : appConfig.startDate,
+                    theme: { ...appConfig.theme, ...(remoteCfg.theme || {}) },
+                    googleDrive: { ...appConfig.googleDrive, ...(remoteCfg.googleDrive || {}) },
+                    categories: buildNormalizedCategories(remoteCfg.categories || appConfig.categories, appConfig.memories)
+                };
+
+                saveLocalCacheOnly();
+                applyThemeAndTexts();
+                updateRelationshipCounter();
+                renderCategoryFilters();
+                renderCustomizeCategoryChips();
+                populatePhotoCategorySelect(document.getElementById("photo-category-input")?.value || null);
+                renderGallery();
+            } catch (err) {
+                console.warn("Error aplicando snapshot de configuración:", err);
+            }
+        };
+
+        window.onFirestoreMemoriesSnapshot = function(remoteMemories) {
+            try {
+                updateFirebaseStatusBadge("synced", "En vivo");
+
+                if (!hasReceivedInitialFirestoreMemories && (!Array.isArray(remoteMemories) || remoteMemories.length === 0)) {
+                    hasReceivedInitialFirestoreMemories = true;
+                    if (Array.isArray(appConfig.memories) && appConfig.memories.length > 0 && typeof window.firebaseSyncMemoriesOrderToCloud === "function") {
+                        window.firebaseSyncMemoriesOrderToCloud(appConfig.memories).catch(() => {});
+                    }
+                    return;
+                }
+
+                hasReceivedInitialFirestoreMemories = true;
+                const sortedRemote = normalizeMemoriesArray(remoteMemories).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+                appConfig.memories = sortedRemote;
+                appConfig.photos = appConfig.memories;
+                appConfig.categories = buildNormalizedCategories(appConfig.categories, appConfig.memories);
+
+                saveLocalCacheOnly();
+                renderCategoryFilters();
+                renderCustomizeCategoryChips();
+                populatePhotoCategorySelect(document.getElementById("photo-category-input")?.value || null);
+                renderGallery();
+            } catch (err) {
+                console.warn("Error aplicando snapshot de recuerdos:", err);
+            }
+        };
+
+        window.onFirestoreConnectionError = function(err) {
+            console.warn("Estado de Firebase Firestore:", err);
+            updateFirebaseStatusBadge("error", "Sin conexión nube");
+        };
+
+        // ---------------------------------------------------------------------
+        // 2. TEMA, TIPOGRAFÍA, DEDICATORIA Y CONTADOR
+        // ---------------------------------------------------------------------
+        function applyThemeAndTexts() {
+            try {
+                const root = document.documentElement;
+                const t = appConfig.theme || DEFAULT_CONFIG.theme;
+
+                root.style.setProperty("--color-primary", t.primaryColor || "#be123c");
+                root.style.setProperty("--color-secondary", t.secondaryColor || "#fda4af");
+                root.style.setProperty("--color-bg", t.bgColor || "#fffbf9");
+                root.style.setProperty("--color-card", t.cardColor || "#ffffff");
+                root.style.setProperty("--color-text", t.textColor || "#1f2937");
+
+                if (t.fontStyle === "classic") {
+                    root.style.setProperty("--font-heading", "'Playfair Display', serif");
+                    root.style.setProperty("--font-body", "'Montserrat', sans-serif");
+                } else if (t.fontStyle === "modern") {
+                    root.style.setProperty("--font-heading", "'Quicksand', sans-serif");
+                    root.style.setProperty("--font-body", "'Quicksand', sans-serif");
+                } else {
+                    root.style.setProperty("--font-heading", "'Cormorant Garamond', serif");
+                    root.style.setProperty("--font-body", "'Montserrat', sans-serif");
+                }
+
+                const p1 = appConfig.person1 || "Antonio";
+                const p2 = appConfig.person2 || "Dorita";
+                const coupleText = `${p1} & ${p2}`;
+
+                document.title = `${coupleText} — ${appConfig.albumTitle || "Nuestro Álbum Digital"}`;
+                document.getElementById("nav-couple-names").textContent = coupleText;
+                document.getElementById("footer-names").textContent = coupleText;
+                document.getElementById("hero-title").textContent = appConfig.albumTitle || "Nuestra Historia en Fotos";
+                document.getElementById("hero-person1").textContent = p1;
+                document.getElementById("hero-person2").textContent = p2;
+                document.getElementById("hero-subtitle").textContent = appConfig.subtitle || "";
+
+                const dedicationEl = document.getElementById("hero-dedication");
+                if (dedicationEl) {
+                    const dedText = (appConfig.dedication || "").trim();
+                    dedicationEl.textContent = dedText;
+                    dedicationEl.classList.toggle("hidden", !dedText && !isEditMode);
+                    if (!dedText && isEditMode) {
+                        dedicationEl.textContent = "Haz clic aquí para añadir una dedicatoria...";
+                    }
+                }
+
+                const dateLabelEl = document.getElementById("hero-start-date-label");
+                if (appConfig.startDate) {
+                    const formattedStart = formatSpanishDate(appConfig.startDate);
+                    dateLabelEl.textContent = formattedStart ? `Juntos desde el ${formattedStart}` : "Nuestra historia juntos";
+                } else {
+                    dateLabelEl.textContent = "Nuestra historia juntos";
+                }
+
+                const folderId = (appConfig.googleDrive && appConfig.googleDrive.folderId) || DEFAULT_CONFIG.googleDrive.folderId;
+                const driveUrl = `https://drive.google.com/drive/folders/${encodeURIComponent(folderId)}`;
+                document.getElementById("nav-drive-link").href = driveUrl;
+                document.getElementById("footer-drive-link").href = driveUrl;
+                document.getElementById("modal-drive-open-btn").href = driveUrl;
+                document.getElementById("drive-folder-id-display").textContent = `ID: ${folderId}`;
+            } catch (err) {
+                console.error("Error aplicando tema y textos:", err);
+            }
+        }
+
+        function updateRelationshipCounter() {
+            try {
+                if (!appConfig.startDate) {
+                    document.getElementById("counter-years").textContent = "—";
+                    document.getElementById("counter-months").textContent = "—";
+                    document.getElementById("counter-days").textContent = "—";
+                    document.getElementById("counter-total-days").textContent = "—";
+                    return;
+                }
+
+                const start = new Date(`${appConfig.startDate}T00:00:00`);
+                const now = new Date();
+                if (isNaN(start.getTime())) return;
+
+                const diffTime = Math.max(0, now - start);
+                const totalDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                let years = now.getFullYear() - start.getFullYear();
+                let months = now.getMonth() - start.getMonth();
+                let days = now.getDate() - start.getDate();
+
+                if (days < 0) {
+                    months -= 1;
+                    const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+                    days += prevMonth.getDate();
+                }
+                if (months < 0) {
+                    years -= 1;
+                    months += 12;
+                }
+
+                document.getElementById("counter-years").textContent = Math.max(0, years);
+                document.getElementById("counter-months").textContent = Math.max(0, months);
+                document.getElementById("counter-days").textContent = Math.max(0, days);
+                document.getElementById("counter-total-days").textContent = totalDays.toLocaleString("es-ES");
+            } catch (err) {
+                console.warn("Error calculando contador:", err);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. CATEGORÍAS, FILTROS, BÚSQUEDA Y RENDERIZADO DE GALERÍA
+        // ---------------------------------------------------------------------
+        function toggleInlineCategoryCreator(forceState = null) {
+            const bar = document.getElementById("inline-category-bar");
+            if (!bar) return;
+            const shouldShow = typeof forceState === "boolean" ? forceState : bar.classList.contains("hidden");
+            bar.classList.toggle("hidden", !shouldShow);
+            if (shouldShow) {
+                const input = document.getElementById("inline-new-category-input");
+                if (input) input.focus();
+            }
+            refreshIcons();
+        }
+
+        function toggleModalNewCategoryRow(forceState = null) {
+            const row = document.getElementById("modal-new-category-row");
+            if (!row) return;
+            const shouldShow = typeof forceState === "boolean" ? forceState : row.classList.contains("hidden");
+            row.classList.toggle("hidden", !shouldShow);
+            if (shouldShow) {
+                const input = document.getElementById("modal-new-category-input");
+                if (input) input.focus();
+            }
+        }
+
+        function promptNewCategory() {
+            toggleInlineCategoryCreator(true);
+        }
+
+        function registerCategory(rawName) {
+            const clean = String(rawName || "").trim();
+            if (!clean) {
+                return { ok: false, message: "Escribe un nombre para la categoría." };
+            }
+
+            const lower = clean.toLowerCase();
+            if (lower === "todos" || lower === "favoritos") {
+                return { ok: false, message: `"${clean}" ya existe como filtro especial.` };
+            }
+
+            const existing = appConfig.categories.find(c => String(c || "").trim().toLowerCase() === lower);
+            if (existing) {
+                return { ok: true, category: existing, alreadyExisted: true };
+            }
+
+            const favIdx = appConfig.categories.findIndex(c => String(c || "").trim().toLowerCase() === "favoritos");
+            if (favIdx !== -1) {
+                appConfig.categories.splice(favIdx, 0, clean);
+            } else {
+                appConfig.categories.push(clean);
+            }
+
+            appConfig.categories = buildNormalizedCategories(appConfig.categories, appConfig.memories);
+            persistConfig();
+            return { ok: true, category: clean, alreadyExisted: false };
+        }
+
+        function addNewCategoryFromInput(inputId, insidePhotoModal = false) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            const res = registerCategory(input.value);
+            if (!res.ok) {
+                showToast(res.message, "warning");
+                return;
+            }
+
+            input.value = "";
+            renderCategoryFilters();
+            renderCustomizeCategoryChips();
+
+            if (insidePhotoModal) {
+                populatePhotoCategorySelect(res.category);
+                toggleModalNewCategoryRow(false);
+            } else {
+                const modalSelect = document.getElementById("photo-category-input");
+                if (modalSelect) {
+                    const currentVal = modalSelect.value;
+                    populatePhotoCategorySelect(currentVal || res.category);
+                }
+                toggleInlineCategoryCreator(false);
+            }
+
+            renderGallery();
+
+            if (res.alreadyExisted) {
+                showToast(`La categoría "${res.category}" ya estaba disponible.`, "info");
+            } else {
+                showToast(`¡Categoría "${res.category}" agregada y sincronizada!`, "success");
+            }
+        }
+
+        function addCategoryFromCustomizePanel() {
+            const input = document.getElementById("cfg-new-category-input");
+            if (!input) return;
+
+            const res = registerCategory(input.value);
+            if (!res.ok) {
+                showToast(res.message, "warning");
+                return;
+            }
+
+            input.value = "";
+            renderCategoryFilters();
+            renderCustomizeCategoryChips();
+            populatePhotoCategorySelect(document.getElementById("photo-category-input")?.value || res.category);
+            renderGallery();
+
+            if (res.alreadyExisted) {
+                showToast(`La categoría "${res.category}" ya existe.`, "info");
+            } else {
+                showToast(`¡Categoría "${res.category}" agregada!`, "success");
+            }
+        }
+
+        function renderCustomizeCategoryChips() {
+            const container = document.getElementById("cfg-categories-chips");
+            if (!container) return;
+
+            const cats = Array.isArray(appConfig.categories) ? appConfig.categories : DEFAULT_CONFIG.categories;
+            container.innerHTML = cats.map(cat => {
+                const lower = String(cat || "").trim().toLowerCase();
+                const label = lower === "favoritos" ? `❤️ ${escapeHtml(cat)}` : escapeHtml(cat);
+                return `
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-stone-200 text-stone-700">
+                        ${label}
+                    </span>
+                `;
+            }).join("");
+        }
+
+        function renderCategoryFilters() {
+            const container = document.getElementById("category-filters");
+            if (!container) return;
+
+            const cats = Array.isArray(appConfig.categories) && appConfig.categories.length > 0
+                ? appConfig.categories
+                : DEFAULT_CONFIG.categories;
+
+            container.innerHTML = cats.map(cat => {
+                const isActive = String(currentCategory).trim().toLowerCase() === String(cat).trim().toLowerCase();
+                const classes = isActive
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-card text-stone-600 hover:bg-stone-100 border border-stone-200/80";
+                const label = String(cat).trim().toLowerCase() === "favoritos" ? `❤️ ${escapeHtml(cat)}` : escapeHtml(cat);
+                const encodedCat = encodeURIComponent(cat);
+
+                return `
+                    <button type="button" onclick="selectCategoryFromEncoded('${encodedCat}')"
+                            class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${classes}">
+                        ${label}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectCategoryFromEncoded(encodedCat) {
+            try {
+                currentCategory = decodeURIComponent(encodedCat);
+            } catch (e) {
+                currentCategory = encodedCat;
+            }
+            renderCategoryFilters();
+            renderGallery();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode === "timeline" ? "timeline" : "grid";
+            const gridBtn = document.getElementById("view-grid-btn");
+            const timeBtn = document.getElementById("view-timeline-btn");
+
+            if (viewMode === "grid") {
+                gridBtn.className = "p-2 rounded-lg bg-white text-primary shadow-sm transition";
+                timeBtn.className = "p-2 rounded-lg text-stone-500 hover:text-stone-800 transition";
+            } else {
+                timeBtn.className = "p-2 rounded-lg bg-white text-primary shadow-sm transition";
+                gridBtn.className = "p-2 rounded-lg text-stone-500 hover:text-stone-800 transition";
+            }
+            renderGallery();
+        }
+
+        function renderGallery() {
+            const container = document.getElementById("gallery-container");
+            const emptyState = document.getElementById("empty-state");
+            const searchInput = document.getElementById("search-input");
+            if (!container || !emptyState) return;
+
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+            const selectedCat = String(currentCategory || "Todos").trim().toLowerCase();
+            const list = Array.isArray(appConfig.memories) ? appConfig.memories : [];
+
+            filteredPhotosCache = list.filter(photo => {
+                const photoCat = String(photo.category || "").trim().toLowerCase();
+                const matchesCat =
+                    selectedCat === "todos" ||
+                    (selectedCat === "favoritos" && Boolean(photo.favorite)) ||
+                    photoCat === selectedCat;
+
+                const matchesQuery =
+                    !query ||
+                    String(photo.title || "").toLowerCase().includes(query) ||
+                    String(photo.location || "").toLowerCase().includes(query) ||
+                    String(photo.note || "").toLowerCase().includes(query) ||
+                    photoCat.includes(query);
+
+                return matchesCat && matchesQuery;
+            });
+
+            if (filteredPhotosCache.length === 0) {
+                container.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                refreshIcons();
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            if (viewMode === "timeline") {
+                container.className = "max-w-3xl mx-auto space-y-10 relative before:content-[''] before:absolute before:left-4 sm:before:left-1/2 before:top-0 before:bottom-0 before:w-0.5 before:bg-stone-200";
+                container.innerHTML = filteredPhotosCache.map((photo, index) => createTimelineCardHTML(photo, index)).join("");
+            } else {
+                container.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8";
+                container.innerHTML = filteredPhotosCache.map((photo, index) => createGridCardHTML(photo, index)).join("");
+            }
+
+            refreshIcons();
+        }
+
+        function createGridCardHTML(photo, index) {
+            const safeUrl = normalizeImageUrl(photo.url);
+            const dateDisplay = formatShortDate(photo.date);
+            const editControls = isEditMode ? `
+                <div class="flex items-center justify-between gap-1 pt-3 mt-3 border-t border-stone-100">
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="movePhoto('${escapeHtml(photo.id)}', -1)" title="Mover antes" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="movePhoto('${escapeHtml(photo.id)}', 1)" title="Mover después" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="openPhotoModal('${escapeHtml(photo.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
+                        </button>
+                        <button type="button" onclick="deletePhoto('${escapeHtml(photo.id)}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600" title="Eliminar">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            ` : "";
+
+            return `
+                <article class="photo-card bg-card rounded-3xl overflow-hidden border border-stone-200/70 flex flex-col animate-fade-in">
+                    <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden group cursor-pointer" onclick="openLightbox(${index})">
+                        <img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(photo.title)}" loading="lazy"
+                             onerror="this.src='https://placehold.co/800x600/fce7f3/be123c?text=Foto+no+disponible'"
+                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                        <div class="absolute top-3 left-3 right-3 flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-sm text-stone-800 shadow-sm">
+                                ${escapeHtml(photo.category || "Recuerdo")}
+                            </span>
+                            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <button type="button" onclick="toggleFavorite('${escapeHtml(photo.id)}')" title="Favorito"
+                                        class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition">
+                                    <i data-lucide="heart" class="w-4 h-4 ${photo.favorite ? 'text-rose-600 fill-rose-600' : 'text-stone-500'}"></i>
+                                </button>
+                                <button type="button" onclick="downloadSinglePhoto('${escapeHtml(photo.id)}')" title="Descargar foto"
+                                        class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-stone-700 shadow-sm hover:scale-110 transition">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 sm:p-6 flex-grow flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 text-xs text-stone-500 mb-1.5">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-primary"></i>
+                                    ${escapeHtml(dateDisplay)}
+                                </span>
+                                ${photo.location ? `
+                                    <span>•</span>
+                                    <span class="inline-flex items-center gap-1 truncate">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i>
+                                        ${escapeHtml(photo.location)}
+                                    </span>
+                                ` : ""}
+                            </div>
+                            <h3 class="font-heading text-2xl font-bold text-stone-800 mb-2 leading-snug cursor-pointer hover:text-primary transition"
+                                onclick="openLightbox(${index})">
+                                ${escapeHtml(photo.title)}
+                            </h3>
+                            <p class="text-sm text-stone-600 leading-relaxed line-clamp-3">
+                                ${escapeHtml(photo.note || "")}
+                            </p>
+                        </div>
+                        ${editControls}
+                    </div>
+                </article>
+            `;
+        }
+
+        function createTimelineCardHTML(photo, index) {
+            const safeUrl = normalizeImageUrl(photo.url);
+            const dateLabel = formatSpanishDate(photo.date) || "Fecha por recordar";
+            return `
+                <div class="relative pl-12 sm:pl-0 flex flex-col sm:flex-row items-center gap-6 animate-fade-in">
+                    <div class="absolute left-2 sm:left-1/2 sm:-translate-x-1/2 w-5 h-5 rounded-full bg-primary border-4 border-white shadow"></div>
+
+                    <div class="w-full sm:w-1/2 ${index % 2 === 0 ? 'sm:pr-10 sm:text-right' : 'sm:order-2 sm:pl-10'}">
+                        <span class="inline-block px-3 py-1 rounded-full bg-secondary-soft text-primary text-xs font-semibold mb-2">
+                            ${escapeHtml(dateLabel)}
+                        </span>
+                        <h3 class="font-heading text-2xl font-bold mb-1">${escapeHtml(photo.title)}</h3>
+                        <p class="text-xs text-stone-500 mb-2">${escapeHtml(photo.location || "")}</p>
+                        <p class="text-sm text-stone-600 leading-relaxed">${escapeHtml(photo.note || "")}</p>
+                    </div>
+
+                    <div class="w-full sm:w-1/2 ${index % 2 === 0 ? 'sm:pl-10' : 'sm:order-1 sm:pr-10'}">
+                        <div class="rounded-3xl overflow-hidden shadow-md border border-stone-200/80 aspect-[4/3] cursor-pointer group"
+                             onclick="openLightbox(${index})">
+                            <img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(photo.title)}"
+                                 onerror="this.src='https://placehold.co/800x600/fce7f3/be123c?text=Foto+no+disponible'"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. MODO EDICIÓN VISUAL Y PERSONALIZACIÓN
+        // ---------------------------------------------------------------------
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const btn = document.getElementById("btn-edit-mode");
+            const label = document.getElementById("edit-mode-label");
+            const toolbar = document.getElementById("edit-toolbar");
+
+            if (isEditMode) {
+                document.body.classList.add("edit-mode-active");
+                btn.classList.remove("bg-white", "text-stone-800");
+                btn.classList.add("bg-stone-900", "text-white", "border-stone-900");
+                label.textContent = "Modo Edición: ON";
+                toolbar.classList.remove("hidden");
+                showToast("Modo Edición activado. Los cambios se sincronizan en tiempo real.", "info");
+            } else {
+                document.body.classList.remove("edit-mode-active");
+                btn.classList.add("bg-white", "text-stone-800");
+                btn.classList.remove("bg-stone-900", "text-white", "border-stone-900");
+                label.textContent = "Modo Edición: OFF";
+                toolbar.classList.add("hidden");
+            }
+            applyThemeAndTexts();
+            renderGallery();
+        }
+
+        function handleDirectEdit() {
+            if (!isEditMode) return;
+            openCustomizeModal();
+        }
+
+        function openCustomizeModal() {
+            document.getElementById("cfg-person1").value = appConfig.person1 || "";
+            document.getElementById("cfg-person2").value = appConfig.person2 || "";
+            document.getElementById("cfg-title").value = appConfig.albumTitle || "";
+            document.getElementById("cfg-startdate").value = appConfig.startDate || "";
+            document.getElementById("cfg-subtitle").value = appConfig.subtitle || "";
+            document.getElementById("cfg-dedication").value = appConfig.dedication || "";
+            document.getElementById("cfg-new-category-input").value = "";
+            renderCustomizeCategoryChips();
+
+            document.getElementById("cfg-color-primary").value = appConfig.theme.primaryColor || "#be123c";
+            document.getElementById("cfg-color-secondary").value = appConfig.theme.secondaryColor || "#fda4af";
+            document.getElementById("cfg-color-bg").value = appConfig.theme.bgColor || "#fffbf9";
+            document.getElementById("cfg-color-text").value = appConfig.theme.textColor || "#1f2937";
+            document.getElementById("cfg-font-style").value = appConfig.theme.fontStyle || "editorial";
+
+            document.getElementById("customize-modal").classList.remove("hidden");
+        }
+
+        function applyPresetTheme(primary, secondary, bg, card, text) {
+            document.getElementById("cfg-color-primary").value = primary;
+            document.getElementById("cfg-color-secondary").value = secondary;
+            document.getElementById("cfg-color-bg").value = bg;
+            document.getElementById("cfg-color-text").value = text;
+        }
+
+        function saveCustomizationForm(e) {
+            e.preventDefault();
+            try {
+                appConfig.person1 = document.getElementById("cfg-person1").value.trim() || "Antonio";
+                appConfig.person2 = document.getElementById("cfg-person2").value.trim() || "Dorita";
+                appConfig.albumTitle = document.getElementById("cfg-title").value.trim() || "Nuestra Historia en Fotos";
+                appConfig.startDate = document.getElementById("cfg-startdate").value || "";
+                appConfig.subtitle = document.getElementById("cfg-subtitle").value.trim();
+                appConfig.dedication = document.getElementById("cfg-dedication").value.trim();
+
+                appConfig.theme.primaryColor = document.getElementById("cfg-color-primary").value;
+                appConfig.theme.secondaryColor = document.getElementById("cfg-color-secondary").value;
+                appConfig.theme.bgColor = document.getElementById("cfg-color-bg").value;
+                appConfig.theme.textColor = document.getElementById("cfg-color-text").value;
+                appConfig.theme.fontStyle = document.getElementById("cfg-font-style").value;
+
+                persistConfig();
+                applyThemeAndTexts();
+                updateRelationshipCounter();
+                renderCategoryFilters();
+                renderGallery();
+                closeModal("customize-modal");
+                showToast("¡Personalización guardada y sincronizada!", "success");
+            } catch (err) {
+                console.error("Error guardando personalización:", err);
+                showToast("No se pudieron aplicar los cambios.", "error");
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. MODAL DE RECUERDOS Y SELECTOR DINÁMICO DE CATEGORÍA
+        // ---------------------------------------------------------------------
+        function populatePhotoCategorySelect(selectedCategory = null) {
+            const select = document.getElementById("photo-category-input");
+            if (!select) return;
+
+            const sourceCats = Array.isArray(appConfig.categories) && appConfig.categories.length > 0
+                ? appConfig.categories
+                : DEFAULT_CONFIG.categories;
+
+            const assignableCats = sourceCats.filter(cat => {
+                const lower = String(cat || "").trim().toLowerCase();
+                return lower && lower !== "todos" && lower !== "favoritos";
+            });
+
+            if (assignableCats.length === 0) {
+                assignableCats.push("Citas", "Viajes", "Especiales", "Iglesia");
+            }
+
+            select.innerHTML = assignableCats.map(cat => {
+                const clean = String(cat).trim();
+                return `<option value="${escapeHtml(clean)}">${escapeHtml(clean)}</option>`;
+            }).join("");
+
+            if (selectedCategory) {
+                const targetLower = String(selectedCategory).trim().toLowerCase();
+                const match = Array.from(select.options).find(
+                    opt => opt.value.trim().toLowerCase() === targetLower
+                );
+                if (match) {
+                    select.value = match.value;
+                } else {
+                    const customVal = String(selectedCategory).trim();
+                    const customOpt = document.createElement("option");
+                    customOpt.value = customVal;
+                    customOpt.textContent = customVal;
+                    select.appendChild(customOpt);
+                    select.value = customVal;
+                }
+            } else if (select.options.length > 0) {
+                select.selectedIndex = 0;
+            }
+        }
+
+        function openPhotoModal(photoId = null) {
+            const form = document.getElementById("photo-form");
+            form.reset();
+            pendingLocalFile = null;
+            pendingLocalDataUrl = "";
+            document.getElementById("photo-preview-wrapper").classList.add("hidden");
+            toggleModalNewCategoryRow(false);
+            switchImageSourceTab("url");
+
+            if (photoId) {
+                const photo = appConfig.memories.find(p => p.id === photoId);
+                if (!photo) return;
+
+                document.getElementById("photo-modal-title").textContent = "Editar Recuerdo";
+                document.getElementById("edit-photo-id").value = photo.id;
+                document.getElementById("photo-url-input").value = photo.url || "";
+                document.getElementById("photo-title-input").value = photo.title || "";
+                document.getElementById("photo-date-input").value = photo.date || "";
+                document.getElementById("photo-location-input").value = photo.location || "";
+                populatePhotoCategorySelect(photo.category || "Citas");
+                document.getElementById("photo-note-input").value = photo.note || "";
+                document.getElementById("photo-favorite-input").checked = Boolean(photo.favorite);
+
+                if (photo.url) {
+                    handlePhotoUrlPreview();
+                }
+            } else {
+                document.getElementById("photo-modal-title").textContent = "Agregar Nuevo Recuerdo";
+                document.getElementById("edit-photo-id").value = "";
+                document.getElementById("photo-date-input").value = "";
+
+                const activeLower = String(currentCategory || "").trim().toLowerCase();
+                const preselect = (activeLower !== "todos" && activeLower !== "favoritos") ? currentCategory : null;
+                populatePhotoCategorySelect(preselect);
+            }
+
+            document.getElementById("photo-modal").classList.remove("hidden");
+            refreshIcons();
+        }
+
+        function switchImageSourceTab(tab) {
+            const urlTab = document.getElementById("tab-src-url");
+            const fileTab = document.getElementById("tab-src-file");
+            const urlBox = document.getElementById("source-url-box");
+            const fileBox = document.getElementById("source-file-box");
+
+            if (tab === "url") {
+                urlTab.className = "py-2 rounded-lg bg-white text-stone-800 shadow-sm transition";
+                fileTab.className = "py-2 rounded-lg text-stone-600 hover:text-stone-900 transition";
+                urlBox.classList.remove("hidden");
+                fileBox.classList.add("hidden");
+            } else {
+                fileTab.className = "py-2 rounded-lg bg-white text-stone-800 shadow-sm transition";
+                urlTab.className = "py-2 rounded-lg text-stone-600 hover:text-stone-900 transition";
+                fileBox.classList.remove("hidden");
+                urlBox.classList.add("hidden");
+            }
+        }
+
+        function handlePhotoUrlPreview() {
+            const rawUrl = document.getElementById("photo-url-input").value.trim();
+            const wrapper = document.getElementById("photo-preview-wrapper");
+            const img = document.getElementById("photo-preview-img");
+
+            if (rawUrl) {
+                img.src = normalizeImageUrl(rawUrl);
+                wrapper.classList.remove("hidden");
+            } else {
+                wrapper.classList.add("hidden");
+            }
+        }
+
+        function handleLocalFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            pendingLocalFile = file;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pendingLocalDataUrl = e.target.result;
+                const img = document.getElementById("photo-preview-img");
+                img.src = pendingLocalDataUrl;
+                document.getElementById("photo-preview-wrapper").classList.remove("hidden");
+
+                const titleInput = document.getElementById("photo-title-input");
+                if (!titleInput.value.trim()) {
+                    titleInput.value = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function savePhotoForm(e) {
+            e.preventDefault();
+            const saveBtn = document.getElementById("save-photo-btn");
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Guardando...";
+
+            try {
+                const editId = document.getElementById("edit-photo-id").value.trim();
+                const titleVal = document.getElementById("photo-title-input").value.trim();
+                const dateVal = document.getElementById("photo-date-input").value.trim();
+                const locationVal = document.getElementById("photo-location-input").value.trim();
+                const categorySelect = document.getElementById("photo-category-input");
+                const categoryVal = categorySelect ? categorySelect.value.trim() : "Citas";
+                const noteVal = document.getElementById("photo-note-input").value.trim();
+                const favoriteVal = document.getElementById("photo-favorite-input").checked;
+
+                if (!titleVal) {
+                    showToast("Completa el título del recuerdo.", "warning");
+                    return;
+                }
+
+                let finalUrl = document.getElementById("photo-url-input").value.trim();
+
+                if (pendingLocalFile && pendingLocalDataUrl) {
+                    const uploadToDrive = document.getElementById("upload-to-drive-checkbox").checked;
+                    if (uploadToDrive) {
+                        const driveUrl = await uploadFileToGoogleDrive(pendingLocalFile);
+                        finalUrl = driveUrl || await compressImageDataUrl(pendingLocalDataUrl, 960, 0.72);
+                    } else {
+                        finalUrl = await compressImageDataUrl(pendingLocalDataUrl, 960, 0.72);
+                    }
+                } else if (finalUrl) {
+                    finalUrl = normalizeImageUrl(finalUrl);
+                } else if (editId) {
+                    const existing = appConfig.memories.find(p => p.id === editId);
+                    finalUrl = existing ? existing.url : "";
+                }
+
+                if (!finalUrl) {
+                    showToast("Por favor ingresa un enlace o selecciona una fotografía.", "error");
+                    return;
+                }
+
+                if (categoryVal) {
+                    registerCategory(categoryVal);
+                }
+
+                const existingRecord = editId ? appConfig.memories.find(p => p.id === editId) : null;
+                const memoryData = {
+                    id: editId || `foto-${Date.now()}`,
+                    title: titleVal,
+                    date: dateVal,
+                    location: locationVal,
+                    category: categoryVal || "Citas",
+                    favorite: favoriteVal,
+                    note: noteVal,
+                    url: finalUrl,
+                    order: existingRecord ? (existingRecord.order ?? 0) : 0
+                };
+
+                if (editId) {
+                    const idx = appConfig.memories.findIndex(p => p.id === editId);
+                    if (idx !== -1) {
+                        appConfig.memories[idx] = memoryData;
+                    } else {
+                        appConfig.memories.unshift(memoryData);
+                    }
+                    persistMemoryChange(memoryData, false);
+                    showToast("Recuerdo actualizado y sincronizado.", "success");
+                } else {
+                    appConfig.memories.unshift(memoryData);
+                    appConfig.memories.forEach((m, i) => { m.order = i; });
+                    persistAllMemoriesOrder();
+                    persistMemoryChange(memoryData, false);
+                    showToast("¡Nuevo recuerdo añadido y sincronizado!", "success");
+                }
+
+                renderCategoryFilters();
+                renderGallery();
+                closeModal("photo-modal");
+            } catch (err) {
+                console.error("Error guardando recuerdo:", err);
+                showToast("Ocurrió un error al guardar el recuerdo.", "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Guardar Recuerdo";
+            }
+        }
+
+        function toggleFavorite(photoId) {
+            const photo = appConfig.memories.find(p => p.id === photoId);
+            if (!photo) return;
+            photo.favorite = !photo.favorite;
+            persistMemoryChange(photo, false);
+            renderGallery();
+        }
+
+        function movePhoto(photoId, direction) {
+            const idx = appConfig.memories.findIndex(p => p.id === photoId);
+            if (idx === -1) return;
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= appConfig.memories.length) return;
+
+            const temp = appConfig.memories[idx];
+            appConfig.memories[idx] = appConfig.memories[newIdx];
+            appConfig.memories[newIdx] = temp;
+            appConfig.memories.forEach((m, i) => { m.order = i; });
+
+            persistAllMemoriesOrder();
+            renderGallery();
+        }
+
+        function deletePhoto(photoId) {
+            const target = appConfig.memories.find(p => p.id === photoId);
+            appConfig.memories = appConfig.memories.filter(p => p.id !== photoId);
+            appConfig.memories.forEach((m, i) => { m.order = i; });
+
+            saveLocalCacheOnly();
+            if (target && typeof window.firebaseSyncMemoryToCloud === "function") {
+                window.firebaseSyncMemoryToCloud(target, true).catch(err => {
+                    console.warn("Error eliminando en Firestore:", err);
+                    updateFirebaseStatusBadge("error", "Error nube");
+                });
+            }
+
+            renderGallery();
+            showToast("Fotografía eliminada del álbum.", "info");
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. GOOGLE DRIVE: CONVERSIÓN DE ENLACES Y SINCRONIZACIÓN
+        // ---------------------------------------------------------------------
+        function normalizeImageUrl(url) {
+            if (!url) return "";
+            const trimmed = String(url).trim();
+            if (trimmed.startsWith("data:image/")) return trimmed;
+
+            const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)|docs\.google\.com\/file\/d\/)([a-zA-Z0-9_-]{15,})/;
+            const match = trimmed.match(driveRegex);
+            if (match && match[1]) {
+                return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1600`;
+            }
+
+            const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+            if (trimmed.includes("drive.google.com") && idParamMatch && idParamMatch[1]) {
+                return `https://drive.google.com/thumbnail?id=${idParamMatch[1]}&sz=w1600`;
+            }
+
+            return trimmed;
+        }
+
+        function openDriveModal() {
+            document.getElementById("drive-client-id-input").value = appConfig.googleDrive.clientId || "";
+            document.getElementById("drive-api-key-input").value = appConfig.googleDrive.apiKey || "";
+            document.getElementById("drive-folder-id-input").value = appConfig.googleDrive.folderId || DEFAULT_CONFIG.googleDrive.folderId;
+            document.getElementById("drive-modal").classList.remove("hidden");
+            refreshIcons();
+        }
+
+        function toggleDriveHelp() {
+            document.getElementById("drive-api-help").classList.toggle("hidden");
+        }
+
+        function saveDriveCredentials() {
+            appConfig.googleDrive.clientId = document.getElementById("drive-client-id-input").value.trim();
+            appConfig.googleDrive.apiKey = document.getElementById("drive-api-key-input").value.trim();
+            appConfig.googleDrive.folderId = document.getElementById("drive-folder-id-input").value.trim() || DEFAULT_CONFIG.googleDrive.folderId;
+            appConfig.googleDrive.folderUrl = `https://drive.google.com/drive/folders/${appConfig.googleDrive.folderId}?usp=drive_link`;
+            persistConfig();
+            applyThemeAndTexts();
+            showToast("Credenciales de Google Drive guardadas.", "success");
+        }
+
+        function importBulkDriveLinks() {
+            const raw = document.getElementById("bulk-drive-links").value.trim();
+            if (!raw) {
+                showToast("Pega al menos un enlace de Google Drive.", "warning");
+                return;
+            }
+
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const createdItems = [];
+
+            lines.forEach((line, idx) => {
+                const directUrl = normalizeImageUrl(line);
+                if (directUrl) {
+                    const item = {
+                        id: `drive-${Date.now()}-${idx}`,
+                        title: `Recuerdo de Drive #${appConfig.memories.length + createdItems.length + 1}`,
+                        date: "",
+                        location: "Google Drive",
+                        category: "Especiales",
+                        favorite: false,
+                        note: "Importado desde nuestra carpeta compartida de Google Drive.",
+                        url: directUrl,
+                        order: 0
+                    };
+                    appConfig.memories.unshift(item);
+                    createdItems.push(item);
+                }
+            });
+
+            if (createdItems.length > 0) {
+                appConfig.memories.forEach((m, i) => { m.order = i; });
+                persistAllMemoriesOrder();
+                createdItems.forEach(item => persistMemoryChange(item, false));
+                renderGallery();
+                document.getElementById("bulk-drive-links").value = "";
+                closeModal("drive-modal");
+                showToast(`¡Se importaron ${createdItems.length} fotos desde Google Drive!`, "success");
+            }
+        }
+
+        function requestGoogleToken() {
+            return new Promise((resolve, reject) => {
+                const clientId = appConfig.googleDrive.clientId;
+                if (!clientId) {
+                    showToast("Configura primero tu Google Client ID en el panel de Google Drive.", "warning");
+                    reject(new Error("Falta Client ID"));
+                    return;
+                }
+
+                if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
+                    showToast("La librería de Google aún está cargando. Revisa tu conexión o reintenta.", "warning");
+                    reject(new Error("GIS no disponible"));
+                    return;
+                }
+
+                try {
+                    const tokenClient = google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly",
+                        callback: (tokenResponse) => {
+                            if (tokenResponse && tokenResponse.access_token) {
+                                googleAccessToken = tokenResponse.access_token;
+                                resolve(googleAccessToken);
+                            } else {
+                                reject(new Error("No se obtuvo token de acceso"));
+                            }
+                        }
+                    });
+                    tokenClient.requestAccessToken({ prompt: "" });
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function syncFromGoogleDrive() {
+            saveDriveCredentials();
+            try {
+                const token = googleAccessToken || await requestGoogleToken();
+                const folderId = appConfig.googleDrive.folderId;
+
+                showToast("Buscando fotos en tu carpeta de Google Drive...", "info");
+
+                const query = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
+                const fields = encodeURIComponent("files(id, name, createdTime, description)");
+                const response = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=100`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error HTTP ${response.status} al consultar Google Drive`);
+                }
+
+                const data = await response.json();
+                const files = Array.isArray(data.files) ? data.files : [];
+
+                if (files.length === 0) {
+                    showToast("No se encontraron imágenes en esa carpeta de Drive.", "warning");
+                    return;
+                }
+
+                const addedItems = [];
+                files.forEach(file => {
+                    const thumbUrl = `https://drive.google.com/thumbnail?id=${file.id}&sz=w1600`;
+                    const alreadyExists = appConfig.memories.some(p => String(p.url || "").includes(file.id));
+                    if (!alreadyExists) {
+                        const item = {
+                            id: `gdrive-${file.id}`,
+                            title: String(file.name || "Foto de Drive").replace(/\.[^/.]+$/, ""),
+                            date: (file.createdTime || "").split("T")[0] || "",
+                            location: "Google Drive",
+                            category: "Especiales",
+                            favorite: false,
+                            note: file.description || "Sincronizado automáticamente desde Google Drive.",
+                            url: thumbUrl,
+                            order: 0
+                        };
+                        appConfig.memories.unshift(item);
+                        addedItems.push(item);
+                    }
+                });
+
+                if (addedItems.length > 0) {
+                    appConfig.memories.forEach((m, i) => { m.order = i; });
+                    persistAllMemoriesOrder();
+                    addedItems.forEach(item => persistMemoryChange(item, false));
+                }
+
+                renderGallery();
+                closeModal("drive-modal");
+                showToast(`Sincronización completa: ${addedItems.length} fotos nuevas añadidas.`, "success");
+            } catch (err) {
+                console.error("Error sincronizando con Drive:", err);
+                showToast("No se pudo sincronizar con Drive. Puedes pegar enlaces directos en el Método 1.", "error");
+            }
+        }
+
+        async function uploadFileToGoogleDrive(file) {
+            try {
+                const token = googleAccessToken || await requestGoogleToken();
+                const folderId = appConfig.googleDrive.folderId;
+
+                showToast("Subiendo fotografía a Google Drive...", "info");
+
+                const metadata = { name: file.name, parents: [folderId] };
+                const form = new FormData();
+                form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+                form.append("file", file);
+
+                const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: form
+                });
+
+                if (!res.ok) {
+                    throw new Error(`Error al subir (${res.status})`);
+                }
+                const result = await res.json();
+
+                await fetch(`https://www.googleapis.com/drive/v3/files/${result.id}/permissions`, {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ role: "reader", type: "anyone" })
+                });
+
+                showToast("¡Foto subida a tu carpeta de Google Drive!", "success");
+                return `https://drive.google.com/thumbnail?id=${result.id}&sz=w1600`;
+            } catch (err) {
+                console.warn("Subida a Drive no completada, se usará versión local:", err);
+                showToast("No se subió a Drive; se guardó en el álbum.", "warning");
+                return null;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. LIGHTBOX Y PRESENTACIÓN AUTOMÁTICA
+        // ---------------------------------------------------------------------
+        function openLightbox(index) {
+            if (!Array.isArray(filteredPhotosCache) || filteredPhotosCache.length === 0) return;
+            currentLightboxIndex = Math.max(0, Math.min(index, filteredPhotosCache.length - 1));
+            updateLightboxContent();
+            document.getElementById("lightbox-modal").classList.remove("hidden");
+            refreshIcons();
+        }
+
+        function closeLightbox() {
+            stopSlideshow();
+            document.getElementById("lightbox-modal").classList.add("hidden");
+        }
+
+        function navigateLightbox(step) {
+            const total = filteredPhotosCache.length;
+            if (total === 0) return;
+            currentLightboxIndex = (currentLightboxIndex + step + total) % total;
+            updateLightboxContent();
+        }
+
+        function updateLightboxContent() {
+            const photo = filteredPhotosCache[currentLightboxIndex];
+            if (!photo) return;
+
+            document.getElementById("lb-counter").textContent = `${currentLightboxIndex + 1} / ${filteredPhotosCache.length}`;
+            document.getElementById("lb-image").src = normalizeImageUrl(photo.url);
+            document.getElementById("lb-date").textContent = formatSpanishDate(photo.date) || "Fecha por recordar";
+            document.getElementById("lb-location").textContent = photo.location || "Nuestro Álbum";
+            document.getElementById("lb-title").textContent = photo.title || "";
+            document.getElementById("lb-note").textContent = photo.note || "";
+        }
+
+        function toggleSlideshow() {
+            if (slideshowInterval) {
+                stopSlideshow();
+            } else {
+                document.getElementById("lb-slideshow-text").textContent = "Pausar";
+                slideshowInterval = setInterval(() => navigateLightbox(1), 3500);
+            }
+        }
+
+        function stopSlideshow() {
+            if (slideshowInterval) {
+                clearInterval(slideshowInterval);
+                slideshowInterval = null;
+                const txt = document.getElementById("lb-slideshow-text");
+                if (txt) txt.textContent = "Presentación";
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            const lb = document.getElementById("lightbox-modal");
+            if (!lb || lb.classList.contains("hidden")) return;
+            if (e.key === "Escape") closeLightbox();
+            if (e.key === "ArrowRight") navigateLightbox(1);
+            if (e.key === "ArrowLeft") navigateLightbox(-1);
+        });
+
+        // ---------------------------------------------------------------------
+        // 8. DESCARGA INDIVIDUAL Y DESCARGA MASIVA EN ZIP
+        // ---------------------------------------------------------------------
+        async function downloadSinglePhoto(photoId) {
+            const photo = appConfig.memories.find(p => p.id === photoId);
+            if (!photo) return;
+            await triggerImageDownload(normalizeImageUrl(photo.url), `${sanitizeFilename(photo.title)}.jpg`);
+        }
+
+        async function downloadCurrentLightboxPhoto() {
+            const photo = filteredPhotosCache[currentLightboxIndex];
+            if (!photo) return;
+            await triggerImageDownload(normalizeImageUrl(photo.url), `${sanitizeFilename(photo.title)}.jpg`);
+        }
+
+        async function triggerImageDownload(url, filename) {
+            try {
+                if (!url) {
+                    showToast("No hay imagen disponible para descargar.", "warning");
+                    return;
+                }
+                showToast("Preparando descarga...", "info");
+                if (url.startsWith("data:image/")) {
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    return;
+                }
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Respuesta no válida");
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            } catch (err) {
+                window.open(url, "_blank", "noopener,noreferrer");
+            }
+        }
+
+        async function downloadAllAsZip() {
+            const list = Array.isArray(appConfig.memories) ? appConfig.memories : [];
+            if (list.length === 0) {
+                showToast("No hay recuerdos en el álbum para descargar.", "warning");
+                return;
+            }
+
+            const btn = document.getElementById("btn-download-zip");
+            if (btn) btn.disabled = true;
+
+            try {
+                const dateLine = appConfig.startDate ? `Juntos desde: ${appConfig.startDate}\n` : "";
+                const dedLine = appConfig.dedication ? `Dedicatoria: ${appConfig.dedication}\n` : "";
+                let memoriesText = `${appConfig.albumTitle}\n${appConfig.person1} & ${appConfig.person2}\n${dateLine}${dedLine}\n${appConfig.subtitle || ""}\n========================================\n\n`;
+                list.forEach((p, i) => {
+                    const pDate = p.date || "Fecha por recordar";
+                    memoriesText += `${i + 1}. ${p.title} (${pDate}) [${p.category || "Sin categoría"}]${p.location ? " - " + p.location : ""}\n${p.note || ""}\n\n`;
+                });
+
+                if (typeof JSZip === "undefined") {
+                    const fallbackBlob = new Blob([memoriesText], { type: "text/plain;charset=utf-8" });
+                    const fallbackUrl = URL.createObjectURL(fallbackBlob);
+                    const a = document.createElement("a");
+                    a.href = fallbackUrl;
+                    a.download = "recuerdos_y_dedicatorias.txt";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(fallbackUrl), 1500);
+                    showToast("JSZip no estuvo disponible; se descargó recuerdos_y_dedicatorias.txt.", "warning");
+                    return;
+                }
+
+                showToast("Empaquetando fotografías y dedicatorias en ZIP...", "info");
+
+                const zip = new JSZip();
+                const folderName = `Album_${sanitizeFilename(appConfig.person1)}_${sanitizeFilename(appConfig.person2)}`;
+                const folder = zip.folder(folderName);
+
+                for (let i = 0; i < list.length; i++) {
+                    const p = list[i];
+                    const cleanUrl = normalizeImageUrl(p.url);
+                    if (!cleanUrl) continue;
+
+                    try {
+                        if (cleanUrl.startsWith("data:image/")) {
+                            const base64Data = cleanUrl.split(",")[1];
+                            if (base64Data) {
+                                folder.file(`${String(i + 1).padStart(2, "0")}_${sanitizeFilename(p.title)}.jpg`, base64Data, { base64: true });
+                            }
+                        } else {
+                            const res = await fetch(cleanUrl);
+                            if (res.ok) {
+                                const blob = await res.blob();
+                                folder.file(`${String(i + 1).padStart(2, "0")}_${sanitizeFilename(p.title)}.jpg`, blob);
+                            }
+                        }
+                    } catch (imgErr) {
+                        console.warn("No se pudo incluir una foto en el ZIP:", p.title, imgErr);
+                    }
+                }
+
+                folder.file("recuerdos_y_dedicatorias.txt", memoriesText);
+
+                const content = await zip.generateAsync({ type: "blob" });
+                const url = URL.createObjectURL(content);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `Album_${sanitizeFilename(appConfig.person1)}_y_${sanitizeFilename(appConfig.person2)}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+                showToast("¡Álbum descargado en formato ZIP!", "success");
+            } catch (err) {
+                console.error("Error generando ZIP:", err);
+                showToast("Hubo un problema creando el archivo ZIP.", "error");
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. EXPORTACIÓN PERMANENTE (HTML Y JSON)
+        // ---------------------------------------------------------------------
+        function openExportModal() {
+            document.getElementById("export-modal").classList.remove("hidden");
+            refreshIcons();
+        }
+
+        function downloadUpdatedHTML() {
+            try {
+                const docClone = document.documentElement.cloneNode(true);
+
+                const bodyClone = docClone.querySelector("body");
+                if (bodyClone) bodyClone.classList.remove("edit-mode-active");
+
+                const toolbarClone = docClone.querySelector("#edit-toolbar");
+                if (toolbarClone) toolbarClone.classList.add("hidden");
+
+                const inlineCatBarClone = docClone.querySelector("#inline-category-bar");
+                if (inlineCatBarClone) inlineCatBarClone.classList.add("hidden");
+
+                const modeLabelClone = docClone.querySelector("#edit-mode-label");
+                if (modeLabelClone) modeLabelClone.textContent = "Modo Edición: OFF";
+
+                const modeBtnClone = docClone.querySelector("#btn-edit-mode");
+                if (modeBtnClone) {
+                    modeBtnClone.className = "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition border border-stone-300 bg-white text-stone-800 hover:bg-stone-50";
+                }
+
+                const toastClone = docClone.querySelector("#toast-container");
+                if (toastClone) toastClone.innerHTML = "";
+
+                ["lightbox-modal", "photo-modal", "customize-modal", "drive-modal", "export-modal"].forEach(id => {
+                    const m = docClone.querySelector(`#${id}`);
+                    if (m) m.classList.add("hidden");
+                });
+
+                const exportableConfig = {
+                    person1: appConfig.person1,
+                    person2: appConfig.person2,
+                    albumTitle: appConfig.albumTitle,
+                    subtitle: appConfig.subtitle,
+                    dedication: appConfig.dedication,
+                    startDate: appConfig.startDate,
+                    theme: appConfig.theme,
+                    googleDrive: appConfig.googleDrive,
+                    categories: appConfig.categories,
+                    memories: appConfig.memories
+                };
+
+                const configScript = docClone.querySelector("#album-config-script");
+                if (configScript) {
+                    const serialized = JSON.stringify(exportableConfig, null, 12).replace(/<\/script>/gi, "<\\/script>");
+                    configScript.textContent = `\n        const DEFAULT_CONFIG = ${serialized};\n        const CONFIG = DEFAULT_CONFIG;\n    `;
+                }
+
+                const fullHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+                const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `Album_${sanitizeFilename(appConfig.person1)}_y_${sanitizeFilename(appConfig.person2)}.html`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+                showToast("¡Archivo HTML actualizado descargado con todos tus cambios!", "success");
+            } catch (err) {
+                console.error("Error exportando HTML:", err);
+                showToast("No se pudo generar el archivo HTML actualizado.", "error");
+            }
+        }
+
+        function exportConfigJSON() {
+            try {
+                const payload = {
+                    person1: appConfig.person1,
+                    person2: appConfig.person2,
+                    albumTitle: appConfig.albumTitle,
+                    subtitle: appConfig.subtitle,
+                    dedication: appConfig.dedication,
+                    startDate: appConfig.startDate,
+                    theme: appConfig.theme,
+                    googleDrive: appConfig.googleDrive,
+                    categories: appConfig.categories,
+                    memories: appConfig.memories
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `respaldo_album_${sanitizeFilename(appConfig.person1)}_${sanitizeFilename(appConfig.person2)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast("Respaldo JSON descargado.", "success");
+            } catch (err) {
+                console.error("Error exportando JSON:", err);
+                showToast("No se pudo exportar el respaldo JSON.", "error");
+            }
+        }
+
+        function importConfigJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    const rawList = Array.isArray(imported.memories) ? imported.memories : imported.photos;
+                    if (imported && Array.isArray(rawList)) {
+                        const normalizedList = normalizeMemoriesArray(rawList);
+                        appConfig = {
+                            ...DEFAULT_CONFIG,
+                            ...imported,
+                            person1: imported.person1 || DEFAULT_CONFIG.person1,
+                            person2: imported.person2 || DEFAULT_CONFIG.person2,
+                            dedication: typeof imported.dedication === "string" ? imported.dedication : DEFAULT_CONFIG.dedication,
+                            categories: buildNormalizedCategories(imported.categories, normalizedList),
+                            memories: normalizedList,
+                            theme: { ...DEFAULT_CONFIG.theme, ...(imported.theme || {}) },
+                            googleDrive: { ...DEFAULT_CONFIG.googleDrive, ...(imported.googleDrive || {}) }
+                        };
+                        appConfig.photos = appConfig.memories;
+                        currentCategory = "Todos";
+                        persistConfig();
+                        persistAllMemoriesOrder();
+                        appConfig.memories.forEach(m => persistMemoryChange(m, false));
+                        applyThemeAndTexts();
+                        updateRelationshipCounter();
+                        renderCategoryFilters();
+                        renderGallery();
+                        closeModal("export-modal");
+                        showToast("¡Respaldo restaurado y sincronizado!", "success");
+                    } else {
+                        showToast("El archivo JSON no tiene un formato válido.", "error");
+                    }
+                } catch (err) {
+                    console.error("Error leyendo JSON:", err);
+                    showToast("Error al leer el archivo de respaldo.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetToFactoryDefaults() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                const initialMemories = normalizeMemoriesArray(DEFAULT_CONFIG.memories);
+                appConfig = {
+                    ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+                    categories: buildNormalizedCategories(DEFAULT_CONFIG.categories, initialMemories),
+                    memories: initialMemories
+                };
+                appConfig.photos = appConfig.memories;
+                currentCategory = "Todos";
+                persistConfig();
+                persistAllMemoriesOrder();
+                appConfig.memories.forEach(m => persistMemoryChange(m, false));
+                applyThemeAndTexts();
+                updateRelationshipCounter();
+                renderCategoryFilters();
+                renderGallery();
+                closeModal("export-modal");
+                showToast("Se han restaurado los valores por defecto de Antonio y Dorita.", "info");
+            } catch (err) {
+                console.error("Error restableciendo valores:", err);
+                showToast("No se pudieron restablecer los valores.", "error");
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 10. UTILIDADES
+        // ---------------------------------------------------------------------
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.add("hidden");
+        }
+
+        function compressImageDataUrl(dataUrl, maxWidth, quality) {
+            return new Promise((resolve) => {
+                try {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement("canvas");
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.onerror = () => resolve(dataUrl);
+                    img.src = dataUrl;
+                } catch (e) {
+                    resolve(dataUrl);
+                }
+            });
+        }
+
+        function formatSpanishDate(dateStr) {
+            if (!dateStr) return "";
+            const date = new Date(`${dateStr}T00:00:00`);
+            if (isNaN(date.getTime())) return "";
+            return date.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+        }
+
+        function formatShortDate(dateStr) {
+            if (!dateStr) return "Fecha por recordar";
+            const date = new Date(`${dateStr}T00:00:00`);
+            if (isNaN(date.getTime())) return "Fecha por recordar";
+            return date.toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" });
+        }
+
+        function sanitizeFilename(str) {
+            return (str || "archivo").replace(/[^a-z0-9áéíóúñ_-]/gi, "_");
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            if (!container) return;
+
+            const toast = document.createElement("div");
+            const colors = {
+                success: "bg-emerald-600 text-white",
+                error: "bg-rose-600 text-white",
+                warning: "bg-amber-500 text-white",
+                info: "bg-stone-900 text-white"
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s ease";
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+    </script>
+
+    <!-- =========================================================================
+         SDKs DE FIREBASE (FIRESTORE v10.8.0) Y SINCRONIZACIÓN EN TIEMPO REAL
+         Colecciones: album_pareja_config y album_pareja_memories
+         ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            doc,
+            query,
+            orderBy,
+            onSnapshot,
+            writeBatch
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAyzQ3pvXWmiTNHpI8BanWfECIZBlgQRYs",
+            authDomain: "base-de-datos-de-canciones.firebaseapp.com",
+            projectId: "base-de-datos-de-canciones",
+            storageBucket: "base-de-datos-de-canciones.firebasestorage.app",
+            messagingSenderId: "389166639712",
+            appId: "1:389166639712:web:6add84770f5892a80af105",
+            measurementId: "G-HHHMW6VZ8Z"
+        };
+
+        const CONFIG_COLLECTION = "album_pareja_config";
+        const CONFIG_DOC_ID = "principal";
+        const MEMORIES_COLLECTION = "album_pareja_memories";
+
+        let db = null;
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+
+            window.firebaseSyncConfigToCloud = async function(configPayload) {
+                if (!db) return;
+                const cfgRef = doc(db, CONFIG_COLLECTION, CONFIG_DOC_ID);
+                await setDoc(cfgRef, {
+                    ...configPayload,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            };
+
+            window.firebaseSyncMemoryToCloud = async function(memoryItem, isDelete = false) {
+                if (!db || !memoryItem || !memoryItem.id) return;
+                const memRef = doc(db, MEMORIES_COLLECTION, String(memoryItem.id));
+                if (isDelete) {
+                    await deleteDoc(memRef);
+                } else {
+                    const payload = {
+                        ...memoryItem,
+                        updatedAt: Date.now()
+                    };
+                    try {
+                        await updateDoc(memRef, payload);
+                    } catch (_notFoundOrNew) {
+                        await setDoc(memRef, payload, { merge: true });
+                    }
+                }
+            };
+
+            window.firebaseSyncMemoriesOrderToCloud = async function(memoriesList) {
+                if (!db || !Array.isArray(memoriesList)) return;
+                const batch = writeBatch(db);
+                memoriesList.forEach((item, index) => {
+                    if (item && item.id) {
+                        const memRef = doc(db, MEMORIES_COLLECTION, String(item.id));
+                        batch.set(memRef, {
+                            ...item,
+                            order: index,
+                            updatedAt: Date.now()
+                        }, { merge: true });
+                    }
+                });
+                await batch.commit();
+            };
+
+            const cfgDocRef = doc(db, CONFIG_COLLECTION, CONFIG_DOC_ID);
+            onSnapshot(cfgDocRef, (snap) => {
+                if (typeof window.onFirestoreConfigSnapshot === "function") {
+                    window.onFirestoreConfigSnapshot(snap.exists() ? snap.data() : null);
+                }
+            }, (error) => {
+                if (typeof window.onFirestoreConnectionError === "function") {
+                    window.onFirestoreConnectionError(error);
+                }
+            });
+
+            const memoriesQuery = query(collection(db, MEMORIES_COLLECTION), orderBy("order", "asc"));
+            onSnapshot(memoriesQuery, (snapshot) => {
+                const items = [];
+                snapshot.forEach((d) => {
+                    items.push({ id: d.id, ...d.data() });
+                });
+                if (typeof window.onFirestoreMemoriesSnapshot === "function") {
+                    window.onFirestoreMemoriesSnapshot(items);
+                }
+            }, (error) => {
+                if (typeof window.onFirestoreConnectionError === "function") {
+                    window.onFirestoreConnectionError(error);
+                }
+            });
+        } catch (err) {
+            console.error("Error inicializando Firebase Firestore:", err);
+            if (typeof window.onFirestoreConnectionError === "function") {
+                window.onFirestoreConnectionError(err);
+            }
+        }
+    </script>
+</body>
+</html>
