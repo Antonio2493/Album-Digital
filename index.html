@@ -824,47 +824,77 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
 
     <style>
-        :root {
-            --font-heading: 'Cormorant Garamond', Georgia, serif;
-            --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-            --color-primary: #be123c;
-            --color-primary-soft: #ffe4e6;
-            --color-bg: #faf8f5;
-            --color-card: #ffffff;
-            --color-text: #292524;
-        }
+        /* 1. Por defecto: Borgoña & Champán (Editorial Romántico) */
+:root {
+    --font-heading: 'Cormorant Garamond', Georgia, serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --color-primary: #9f1239;
+    --color-primary-soft: #ffe4e6;
+    --color-accent: #b45309;
+    --color-bg: #faf7f5;
+    --color-bg-gradient: radial-gradient(circle at top, #fff1f2 0%, #faf7f5 55%, #f5efe6 100%);
+    --color-card: rgba(255, 255, 255, 0.94);
+    --color-text: #1c1917;
+    --color-text-muted: #57534e;
+    --color-border: rgba(159, 18, 57, 0.16);
+    --shadow-card: 0 14px 30px -12px rgba(159, 18, 57, 0.14);
+}
 
-        [data-theme="noche"] {
-            --color-primary: #fb7185;
-            --color-primary-soft: #3f1d28;
-            --color-bg: #121113;
-            --color-card: #1e1c20;
-            --color-text: #f5f5f4;
-        }
+/* 2. Terciopelo Nocturno (Oscuro de Gala con Oro Viejo) */
+[data-theme="terciopelo"] {
+    --color-primary: #e2b857;
+    --color-primary-soft: rgba(226, 184, 87, 0.16);
+    --color-accent: #f3d58d;
+    --color-bg: #0f0e11;
+    --color-bg-gradient: radial-gradient(circle at top, #231d26 0%, #121014 55%, #0a090c 100%);
+    --color-card: rgba(27, 24, 31, 0.92);
+    --color-text: #f5f2eb;
+    --color-text-muted: #a8a29e;
+    --color-border: rgba(226, 184, 87, 0.24);
+    --shadow-card: 0 18px 38px -12px rgba(0, 0, 0, 0.75);
+}
 
-        [data-theme="lavanda"] {
-            --color-primary: #7c3aed;
-            --color-primary-soft: #ede9fe;
-            --color-bg: #faf7ff;
-            --color-card: #ffffff;
-            --color-text: #2e1065;
-        }
+/* 3. Perla & Oro Rosa (Lujo Luminoso) */
+[data-theme="perla"] {
+    --color-primary: #a16207;
+    --color-primary-soft: #fef3c7;
+    --color-accent: #be185d;
+    --color-bg: #fcfaf7;
+    --color-bg-gradient: linear-gradient(160deg, #fffbeb 0%, #fcfaf7 45%, #fdf2f8 100%);
+    --color-card: rgba(255, 255, 255, 0.96);
+    --color-text: #292524;
+    --color-text-muted: #78716c;
+    --color-border: rgba(161, 98, 7, 0.2);
+    --shadow-card: 0 14px 30px -12px rgba(161, 98, 7, 0.14);
+}
 
-        [data-theme="atardecer"] {
-            --color-primary: #c2410c;
-            --color-primary-soft: #ffedd5;
-            --color-bg: #fffaf5;
-            --color-card: #ffffff;
-            --color-text: #431407;
-        }
+/* 4. Esmeralda & Marfil (Clásico Atemporal) */
+[data-theme="esmeralda"] {
+    --color-primary: #065f46;
+    --color-primary-soft: #d1fae5;
+    --color-accent: #b45309;
+    --color-bg: #f6f8f6;
+    --color-bg-gradient: radial-gradient(circle at top, #ecfdf5 0%, #f6f8f6 60%, #eef2ee 100%);
+    --color-card: rgba(255, 255, 255, 0.95);
+    --color-text: #14281d;
+    --color-text-muted: #4b5e54;
+    --color-border: rgba(6, 95, 70, 0.18);
+    --shadow-card: 0 14px 30px -12px rgba(6, 95, 70, 0.14);
+}
 
-        [data-theme="bosque"] {
-            --color-primary: #15803d;
-            --color-primary-soft: #dcfce7;
-            --color-bg: #f6faf7;
-            --color-card: #ffffff;
-            --color-text: #14532d;
-        }
+/* 5. Azul Medianoche & Plata (Sofisticado) */
+[data-theme="medianoche"] {
+    --color-primary: #93c5fd;
+    --color-primary-soft: rgba(147, 197, 253, 0.16);
+    --color-accent: #e2e8f0;
+    --color-bg: #0b1120;
+    --color-bg-gradient: radial-gradient(circle at top, #172554 0%, #0f172a 55%, #090d16 100%);
+    --color-card: rgba(15, 23, 42, 0.92);
+    --color-text: #f8fafc;
+    --color-text-muted: #94a3b8;
+    --color-border: rgba(147, 197, 253, 0.22);
+    --shadow-card: 0 18px 38px -12px rgba(0, 0, 0, 0.75);
+}
 
         img {
             image-orientation: from-image;
@@ -875,11 +905,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         .rot-270 { transform: rotate(270deg); }
 
         body {
-            font-family: var(--font-body);
-            background-color: var(--color-bg);
-            color: var(--color-text);
-            overflow-x: hidden;
-        }
+    font-family: var(--font-body);
+    background-color: var(--color-bg);
+    background-image: var(--color-bg-gradient);
+    background-attachment: fixed;
+    color: var(--color-text);
+    overflow-x: hidden;
+    transition: background 0.4s ease, color 0.35s ease;
+}
 
         .font-heading {
             font-family: var(--font-heading);
@@ -894,13 +927,16 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         .photo-card {
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
-        }
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
 
         .photo-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 30px -12px rgba(190, 18, 60, 0.14);
-        }
+    transform: translateY(-5px);
+    border-color: var(--color-primary);
+}
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(8px); }
@@ -945,12 +981,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 </div>
             </div>
   <!-- temas -->
-                <div class="flex items-center gap-1.5 bg-white/80 px-2.5 py-1.5 rounded-full border border-stone-200 shadow-xs" title="Cambiar tema">
-    <button type="button" onclick="setAlbumTheme('rosa')" class="w-4 h-4 rounded-full bg-[#be123c] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Rosa Clásico"></button>
-    <button type="button" onclick="setAlbumTheme('lavanda')" class="w-4 h-4 rounded-full bg-[#7c3aed] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Lavanda"></button>
-    <button type="button" onclick="setAlbumTheme('atardecer')" class="w-4 h-4 rounded-full bg-[#c2410c] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Atardecer"></button>
-    <button type="button" onclick="setAlbumTheme('bosque')" class="w-4 h-4 rounded-full bg-[#15803d] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Bosque"></button>
-    <button type="button" onclick="setAlbumTheme('noche')" class="w-4 h-4 rounded-full bg-[#1e1c20] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Modo Noche"></button>
+                <div class="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-full border border-stone-200/80 shadow-sm" title="Estilo del álbum">
+    <button type="button" onclick="setAlbumTheme('rosa')" class="w-4 h-4 rounded-full bg-[#9f1239] ring-1 ring-black/10 hover:scale-125 transition cursor-pointer" title="Borgoña & Champán"></button>
+    <button type="button" onclick="setAlbumTheme('perla')" class="w-4 h-4 rounded-full bg-[#d97706] ring-1 ring-black/10 hover:scale-125 transition cursor-pointer" title="Perla & Oro Rosa"></button>
+    <button type="button" onclick="setAlbumTheme('esmeralda')" class="w-4 h-4 rounded-full bg-[#065f46] ring-1 ring-black/10 hover:scale-125 transition cursor-pointer" title="Esmeralda & Marfil"></button>
+    <button type="button" onclick="setAlbumTheme('terciopelo')" class="w-4 h-4 rounded-full bg-[#1c1917] border border-[#e2b857] hover:scale-125 transition cursor-pointer" title="Terciopelo Nocturno"></button>
+    <button type="button" onclick="setAlbumTheme('medianoche')" class="w-4 h-4 rounded-full bg-[#0f172a] border border-[#93c5fd] hover:scale-125 transition cursor-pointer" title="Azul Medianoche"></button>
 </div>
 
             <!-- Controles Principales -->
