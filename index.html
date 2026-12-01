@@ -830,19 +830,54 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             --color-primary: #be123c;
             --color-primary-soft: #ffe4e6;
             --color-bg: #faf8f5;
+            --color-card: #ffffff;
+            --color-text: #292524;
         }
-            img {
-    image-orientation: from-image;
-}
 
-.rot-90 { transform: rotate(90deg); }
-.rot-180 { transform: rotate(180deg); }
-.rot-270 { transform: rotate(270deg); }
+        [data-theme="noche"] {
+            --color-primary: #fb7185;
+            --color-primary-soft: #3f1d28;
+            --color-bg: #121113;
+            --color-card: #1e1c20;
+            --color-text: #f5f5f4;
+        }
+
+        [data-theme="lavanda"] {
+            --color-primary: #7c3aed;
+            --color-primary-soft: #ede9fe;
+            --color-bg: #faf7ff;
+            --color-card: #ffffff;
+            --color-text: #2e1065;
+        }
+
+        [data-theme="atardecer"] {
+            --color-primary: #c2410c;
+            --color-primary-soft: #ffedd5;
+            --color-bg: #fffaf5;
+            --color-card: #ffffff;
+            --color-text: #431407;
+        }
+
+        [data-theme="bosque"] {
+            --color-primary: #15803d;
+            --color-primary-soft: #dcfce7;
+            --color-bg: #f6faf7;
+            --color-card: #ffffff;
+            --color-text: #14532d;
+        }
+
+        img {
+            image-orientation: from-image;
+        }
+
+        .rot-90 { transform: rotate(90deg); }
+        .rot-180 { transform: rotate(180deg); }
+        .rot-270 { transform: rotate(270deg); }
 
         body {
             font-family: var(--font-body);
             background-color: var(--color-bg);
-            color: #292524;
+            color: var(--color-text);
             overflow-x: hidden;
         }
 
@@ -909,6 +944,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <p class="text-[11px] text-stone-500 hidden sm:block">Nuestro álbum sincronizado en tiempo real</p>
                 </div>
             </div>
+  <!-- temas -->
+                <div class="flex items-center gap-1.5 bg-white/80 px-2.5 py-1.5 rounded-full border border-stone-200 shadow-xs" title="Cambiar tema">
+    <button type="button" onclick="setAlbumTheme('rosa')" class="w-4 h-4 rounded-full bg-[#be123c] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Rosa Clásico"></button>
+    <button type="button" onclick="setAlbumTheme('lavanda')" class="w-4 h-4 rounded-full bg-[#7c3aed] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Lavanda"></button>
+    <button type="button" onclick="setAlbumTheme('atardecer')" class="w-4 h-4 rounded-full bg-[#c2410c] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Atardecer"></button>
+    <button type="button" onclick="setAlbumTheme('bosque')" class="w-4 h-4 rounded-full bg-[#15803d] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Bosque"></button>
+    <button type="button" onclick="setAlbumTheme('noche')" class="w-4 h-4 rounded-full bg-[#1e1c20] ring-2 ring-offset-1 ring-transparent hover:scale-110 transition cursor-pointer" title="Modo Noche"></button>
+</div>
 
             <!-- Controles Principales -->
             <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
@@ -2648,6 +2691,21 @@ https://drive.google.com/file/d/1XYZ.../view?usp=sharing" class="w-full px-3 py-
                 folderUrl: "https://drive.google.com/drive/folders/1xpybyLTb6-BLKksCJRnSVA8Y7h2QcFlw?usp=drive_link",
                 apiKey: "AIzaSyCaEz6GCwF_sSl_r_uqxfQ99pJNYbkfBxI"
             },
+
+  function setAlbumTheme(themeName) {
+    if (!themeName || themeName === 'rosa') {
+        document.documentElement.removeAttribute('data-theme');
+    } else {
+        document.documentElement.setAttribute('data-theme', themeName);
+    }
+    localStorage.setItem('album_pareja_theme', themeName);
+}
+
+// Al cargar la página, recupera el último tema elegido
+document.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = localStorage.getItem('album_pareja_theme');
+    if (savedTheme) setAlbumTheme(savedTheme);
+});
             // Categorías iniciales: "Todos" y "Favoritos" funcionan como vistas especiales
             categories: ["Todos", "Favoritos", "Iglesia", "Citas", "Viajes", "Momentos"],
             memories: []
