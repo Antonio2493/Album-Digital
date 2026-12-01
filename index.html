@@ -838,6 +838,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     --color-text-muted: #57534e;
     --color-border: rgba(159, 18, 57, 0.16);
     --shadow-card: 0 14px 30px -12px rgba(159, 18, 57, 0.14);
+    --bg-wallpaper: none;
+    --bg-overlay: radial-gradient(circle at top, rgba(255, 241, 242, 0.86) 0%, rgba(250, 247, 245, 0.92) 65%);
 }
 
 /* 2. Terciopelo Nocturno (Oscuro de Gala con Oro Viejo) */
@@ -852,6 +854,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     --color-text-muted: #a8a29e;
     --color-border: rgba(226, 184, 87, 0.24);
     --shadow-card: 0 18px 38px -12px rgba(0, 0, 0, 0.75);
+    --bg-wallpaper: url("URL_DE_TU_IMAGEN_AQUI");
+    --bg-overlay: radial-gradient(circle at top, rgba(35, 29, 38, 0.78) 0%, rgba(12, 10, 15, 0.90) 70%);
 }
 
 /* 3. Perla & Oro Rosa (Lujo Luminoso) */
@@ -907,13 +911,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         body {
     font-family: var(--font-body);
     background-color: var(--color-bg);
-    background-image: var(--color-bg-gradient);
+    background-image: var(--bg-overlay), var(--bg-wallpaper);
+    background-size: cover;
+    background-position: center;
     background-attachment: fixed;
     color: var(--color-text);
     overflow-x: hidden;
-    transition: background 0.4s ease, color 0.35s ease;
 }
-
         .font-heading {
             font-family: var(--font-heading);
         }
