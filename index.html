@@ -920,13 +920,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     background-image: var(--bg-overlay), var(--bg-wallpaper);
     background-size: cover;
     background-position: center;
-    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-attachment: scroll;
     color: var(--color-text);
     overflow-x: hidden;
 }
-        .font-heading {
-            font-family: var(--font-heading);
-        }
+
+@media (min-width: 1024px) {
+    body {
+        background-attachment: fixed;
+    }
+}
+
+.font-heading {
+    font-family: var(--font-heading);
+}
 
         .text-primary {
             color: var(--color-primary);
