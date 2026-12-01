@@ -2692,20 +2692,6 @@ https://drive.google.com/file/d/1XYZ.../view?usp=sharing" class="w-full px-3 py-
                 apiKey: "AIzaSyCaEz6GCwF_sSl_r_uqxfQ99pJNYbkfBxI"
             },
 
-  function setAlbumTheme(themeName) {
-    if (!themeName || themeName === 'rosa') {
-        document.documentElement.removeAttribute('data-theme');
-    } else {
-        document.documentElement.setAttribute('data-theme', themeName);
-    }
-    localStorage.setItem('album_pareja_theme', themeName);
-}
-
-// Al cargar la página, recupera el último tema elegido
-document.addEventListener('DOMContentLoaded', () => {
-    const savedTheme = localStorage.getItem('album_pareja_theme');
-    if (savedTheme) setAlbumTheme(savedTheme);
-});
             // Categorías iniciales: "Todos" y "Favoritos" funcionan como vistas especiales
             categories: ["Todos", "Favoritos", "Iglesia", "Citas", "Viajes", "Momentos"],
             memories: []
@@ -3865,6 +3851,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 setTimeout(() => toast.remove(), 300);
             }, 3400);
         }
+
+        // ---------------------------------------------------------------------
+        // 12. SELECTOR DE TEMAS DE COLOR DEL ÁLBUM
+        // ---------------------------------------------------------------------
+        window.setAlbumTheme = function(themeName) {
+            if (!themeName || themeName === "rosa") {
+                document.documentElement.removeAttribute("data-theme");
+            } else {
+                document.documentElement.setAttribute("data-theme", themeName);
+            }
+            try {
+                localStorage.setItem("album_pareja_theme", themeName || "rosa");
+            } catch (e) {}
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                const savedTheme = localStorage.getItem("album_pareja_theme");
+                if (savedTheme) {
+                    window.setAlbumTheme(savedTheme);
+                }
+            } catch (e) {}
+        });
     </script>
 
 </body></html>
